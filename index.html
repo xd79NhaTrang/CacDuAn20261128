@@ -11,6 +11,13 @@
         .header-banner { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 2px solid #f1f5f9; padding-bottom: 6px; flex-wrap: wrap; gap: 6px; }
         h2 { color: #0056b3; margin: 0; font-size: 16px; }
         
+        .btn-new-proj-footer {
+            background: #10b981; color: #fff; padding: 5px 10px; border-radius: 20px;
+            font-size: 11px; font-weight: bold; border: none; cursor: pointer;
+            box-shadow: 0 2px 4px rgba(16,185,129,0.25);
+        }
+        .btn-new-proj-footer:hover { background: #059669; }
+
         .btn-guide-edit {
             background: #f59e0b; color: #fff; padding: 5px 10px; border-radius: 20px;
             font-size: 11px; font-weight: bold; border: none; cursor: pointer;
@@ -65,7 +72,6 @@
         .btn-copy-link { background: #e2e8f0; color: #334155; padding: 8px 10px; font-size: 12px; }
         .btn-del-proj { background: #fee2e2; color: #dc2626; padding: 8px 10px; font-size: 12px; }
         .btn-del-proj:hover { background: #fecaca; }
-        .btn-new-proj { background: #10b981; color: white; padding: 6px 10px; border-radius: 6px; font-weight: bold; font-size: 12px; }
 
         #modeSelector { text-align: center; padding: 25px 10px; display: none; }
         .mode-buttons { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
@@ -168,10 +174,6 @@
     <div id="projectMenu" class="section-box" style="display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <h3 style="margin: 0; color: #003366; font-size: 14px;">🏗️ Chọn dự án để quản lý:</h3>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                <button type="button" class="btn-new-proj" onclick="moModalTaoDuAn()">➕ Tạo Dự Án Mới</button>
-                <a href="#" target="_blank" class="btn-link" id="menuSheetLink" style="display: none;">📊 Sheet Danh Mục</a>
-            </div>
         </div>
         <div id="projectListContainer" class="project-grid">
             <div style="padding: 15px; color: #64748b;">Đang tải danh sách dự án...</div>
@@ -488,6 +490,7 @@
 </div>
 
 <div class="footer-phone">
+    <button type="button" class="btn-new-proj-footer no-print" onclick="yeuCauMatKhau('createProject')">➕ Tạo Dự Án Mới</button>
     <button type="button" class="btn-about no-print" onclick="moAboutModal()">ℹ️ About</button>
     <button type="button" class="btn-zalo-kb no-print" onclick="moZaloModal()">💬 KB Zalo</button>
     <button type="button" class="btn-guide-edit no-print" onclick="moHuongDanEdit()">📖 Hướng dẫn edit</button>
@@ -497,7 +500,7 @@
 <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyt0RyLDCGa7gFyO0qt18WFTe5UjQ25g3tIfTN6PRviSSUz1xJhshGZhrd0uyeSSRqdeg/exec";
     const ZALO_PHONE = "0948017180";
-    const MASTER_DELETE_PASS = "219168";
+    const MASTER_ADMIN_PASS = "219168";
 
     let currentMaDA = "";
     let currentSheetId = "";
@@ -585,15 +588,10 @@
         fetch(WEB_APP_URL)
         .then(res => res.json())
         .then(res => {
-            if (res.sheetUrl) {
-                const linkEl = document.getElementById('menuSheetLink');
-                linkEl.href = res.sheetUrl;
-                linkEl.style.display = 'inline-flex';
-            }
             const container = document.getElementById('projectListContainer');
             container.innerHTML = "";
             if (!res.projects || res.projects.length === 0) {
-                container.innerHTML = `<div>Chưa có dự án nào. Bấm "➕ Tạo Dự Án Mới" để bắt đầu.</div>`;
+                container.innerHTML = `<div>Chưa có dự án nào. Bấm "➕ Tạo Dự Án Mới" ở góc dưới để bắt đầu.</div>`;
                 return;
             }
             res.projects.forEach(p => {
@@ -682,7 +680,7 @@
         if (!confirm(`Bạn có chắc chắn muốn XÓA dự án "${tenDA}"?\n(File Google Sheet của dự án sẽ được chuyển vào thùng rác Drive)`)) {
             return;
         }
-        const requiredPass = matKhauDuAn || MASTER_DELETE_PASS;
+        const requiredPass = matKhauDuAn || MASTER_ADMIN_PASS;
         const nhapMK = prompt("Nhập mật khẩu để xác nhận XÓA dự án:");
         if (nhapMK === null) return;
         if (nhapMK.trim() !== requiredPass) {
@@ -783,7 +781,6 @@
     }
 
     function xuLyNutXem() {
-        // Dự án chung: xem không cần mật khẩu | Dự án cá nhân: xem cần mật khẩu
         if (currentLoaiDA === "canhan") {
             yeuCauMatKhau('view');
         } else {
@@ -792,7 +789,6 @@
     }
 
     function xuLyNutChinhSua() {
-        // Cả dự án chung và cá nhân muốn chỉnh sửa đều phải nhập mật khẩu
         yeuCauMatKhau('edit');
     }
 
@@ -821,8 +817,11 @@
 
     function yeuCauMatKhau(targetMode) {
         pendingMode = targetMode || 'edit';
-        document.getElementById('authModalTitle').innerText =
-            pendingMode === 'view' ? "🔐 Nhập Mật Khẩu Xem Dự Án" : "🔐 Nhập Mật Khẩu Chỉnh Sửa";
+        let titleText = "🔐 Nhập Mật Khẩu Chỉnh Sửa";
+        if (pendingMode === 'view') titleText = "🔐 Nhập Mật Khẩu Xem Dự Án";
+        else if (pendingMode === 'createProject') titleText = "🔐 Nhập Mật Khẩu Tạo Dự Án";
+
+        document.getElementById('authModalTitle').innerText = titleText;
         document.getElementById('passwordInput').value = "";
         document.getElementById('authError').style.display = 'none';
         document.getElementById('authModal').style.display = 'flex';
@@ -830,7 +829,17 @@
     }
     function dongModal() { document.getElementById('authModal').style.display = 'none'; }
     function kiemTraMatKhau() {
-        if (document.getElementById('passwordInput').value === currentMatKhau) {
+        const inputVal = document.getElementById('passwordInput').value;
+        if (pendingMode === 'createProject') {
+            if (inputVal === MASTER_ADMIN_PASS) {
+                dongModal();
+                moModalTaoDuAn();
+            } else {
+                document.getElementById('authError').style.display = 'block';
+            }
+            return;
+        }
+        if (inputVal === currentMatKhau) {
             dongModal();
             chonCheDo(pendingMode);
         } else {
