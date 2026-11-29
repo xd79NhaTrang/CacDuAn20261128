@@ -631,4 +631,199 @@
     function quayLaiChonCheDo() {
         currentMode = "";
         document.getElementById('mainContent').style.display = 'none';
-        document.getElementById('btnBackMode').style
+        document.getElementById('btnBackMode').style.display = 'none';
+        document.getElementById('btnRefresh').style.display = 'none';
+        document.getElementById('modeSelector').style.display = 'block';
+    }
+
+    function xuLyPhimEnter(event, elementId) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const ta = document.getElementById(elementId);
+            const pos = ta.selectionStart;
+            ta.value = ta.value.substring(0, pos) + "\n• " + ta.value.substring(pos);
+            ta.selectionStart = ta.selectionEnd = pos + 3;
+        }
+    }
+
+    function tinhThuTuNgay() {
+        const val = document.getElementById('ngayThang').value;
+        if (!val) return;
+        const d = new Date(val);
+        const days = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+        document.getElementById('thuTrongTuần').value = days[d.getDay()];
+    }
+
+    function renderTienDo() {
+        const tbody = document.getElementById('tableBodyDesktop');
+        tbody.innerHTML = "";
+        if (cacheTienDo.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;">Chưa có dữ liệu.</td></tr>`;
+            return;
+        }
+        cacheTienDo.forEach((row, idx) => {
+            let stt = idx + 1;
+            let cvHtml = String(row.tenCongViec).toUpperCase().includes("NGHỈ") ? 
+                `<span class="badge-nghi">🛑 ${row.tenCongViec}</span>` : 
+                `<div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.tenCongViec || ''}</div>`;
+
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="text-align:center; font-weight:bold;">${stt}</td>
+                <td><div class="group-cell">${row.nhomCongViec || ''}</div></td>
+                <td style="text-align:center;">${row.ngayThang || ''}</td>
+                <td style="text-align:center; font-weight:bold; color: #0284c7;">${row.thu || ''}</td>
+                <td>${cvHtml}</td>
+                <td style="text-align:center; font-weight: bold;">${row.soNguoiLam || ''}</td>
+                <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.mayMoc || ''}</div></td>
+                <td style="text-align:center; font-weight: bold;">${row.soNgay || ''}</td>
+                <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.ghiChu || ''}</div></td>
+                <td style="text-align:center;" class="col-action no-print">
+                    ${currentMode === 'edit' ? `<button onclick="editTienDo(${idx})" style="background:#f59e0b; color:#fff; font-size:11px; margin-bottom:2px;">✏️ Sửa</button><br><button onclick="deleteRow('tiendo', '${row.id}')" style="background:#dc3545; color:#fff; font-size:11px;">🗑️ Xóa</button>` : ''}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderVatTu() {
+        const tbody = document.getElementById('inventoryTableBody');
+        tbody.innerHTML = "";
+        if (cacheVatTu.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;">Chưa có dữ liệu vật tư.</td></tr>`;
+            return;
+        }
+        cacheVatTu.forEach((row, idx) => {
+            let stt = idx + 1;
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="text-align:center; font-weight:bold;">${stt}</td>
+                <td><b>${row.tenVatTu || ''}</b></td>
+                <td style="text-align:center;">${row.donVi || ''}</td>
+                <td style="text-align:center; font-weight:bold; color:#0284c7;">${row.soLuong || 0}</td>
+                <td style="text-align:center;">${row.ngayYeuCau || ''}</td>
+                <td style="text-align:center;">${row.ngayVe || ''}</td>
+                <td>${row.chungLoai || ''}</td>
+                <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.ghiChu || ''}</div></td>
+                <td style="text-align:center;" class="col-action no-print">
+                    ${currentMode === 'edit' ? `<button onclick="editVatTu(${idx})" style="background:#f59e0b; color:#fff; font-size:11px; margin-bottom:2px;">✏️ Sửa</button><br><button onclick="deleteRow('vattu', '${row.id}')" style="background:#dc3545; color:#fff; font-size:11px;">🗑️ Xóa</button>` : ''}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function submitTienDo() {
+        const payload = {
+            sheetType: "tiendo",
+            action: isEditingTienDo ? "edit" : "add",
+            id: isEditingTienDo ? document.getElementById('editIdTienDo').value : "",
+            maDA: currentMaDA,
+            sheetId: currentSheetId,
+            nhomCongViec: document.getElementById('nhomCongViec').value,
+            ngayThang: document.getElementById('ngayThang').value,
+            thu: document.getElementById('thuTrongTuần').value,
+            tenCongViec: document.getElementById('tenCongViec').value,
+            soNguoiLam: document.getElementById('soNguoiLam').value,
+            mayMoc: document.getElementById('mayMoc').value,
+            soNgay: document.getElementById('soNgay').value,
+            ghiChu: document.getElementById('ghiChuTienDo').value
+        };
+        sendPost(payload);
+    }
+
+    function submitVatTu() {
+        const payload = {
+            sheetType: "vattu",
+            action: isEditingVatTu ? "edit" : "add",
+            id: isEditingVatTu ? document.getElementById('editIdVatTu').value : "",
+            maDA: currentMaDA,
+            sheetId: currentSheetId,
+            tenVatTu: document.getElementById('tenVatTu').value,
+            donVi: document.getElementById('donVi').value,
+            soLuong: document.getElementById('soLuongVatTu').value,
+            ngayYeuCau: document.getElementById('ngayYeuCau').value,
+            ngayVe: document.getElementById('ngayVe').value,
+            chungLoai: document.getElementById('chungLoai').value,
+            ghiChu: document.getElementById('ghiChuVatTu').value
+        };
+        sendPost(payload);
+    }
+
+    function sendPost(payload) {
+        fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
+        .then(() => {
+            alert("Thành công!");
+            resetFormTienDo();
+            resetFormVatTu();
+            setTimeout(loadProjectData, 1200);
+        });
+    }
+
+    function editTienDo(idx) {
+        const item = cacheTienDo[idx];
+        isEditingTienDo = true;
+        document.getElementById('editIdTienDo').value = item.id;
+        document.getElementById('nhomCongViec').value = item.nhomCongViec;
+        document.getElementById('ngayThang').value = item.ngayThang;
+        document.getElementById('thuTrongTuần').value = item.thu;
+        document.getElementById('tenCongViec').value = item.tenCongViec;
+        document.getElementById('soNguoiLam').value = item.soNguoiLam;
+        document.getElementById('mayMoc').value = item.mayMoc;
+        document.getElementById('soNgay').value = item.soNgay;
+        document.getElementById('ghiChuTienDo').value = item.ghiChu;
+        document.getElementById('formTitleTienDo').innerText = "✏️ Cập Nhật Tiến Độ";
+        document.getElementById('editBannerTienDo').style.display = 'block';
+        document.getElementById('cancelBtnTienDo').style.display = 'block';
+        document.getElementById('formSectionTienDo').scrollIntoView({behavior:'smooth'});
+    }
+
+    function editVatTu(idx) {
+        const item = cacheVatTu[idx];
+        isEditingVatTu = true;
+        document.getElementById('editIdVatTu').value = item.id;
+        document.getElementById('tenVatTu').value = item.tenVatTu;
+        document.getElementById('donVi').value = item.donVi;
+        document.getElementById('soLuongVatTu').value = item.soLuong;
+        document.getElementById('ngayYeuCau').value = item.ngayYeuCau;
+        document.getElementById('ngayVe').value = item.ngayVe;
+        document.getElementById('chungLoai').value = item.chungLoai;
+        document.getElementById('ghiChuVatTu').value = item.ghiChu;
+        document.getElementById('formTitleVatTu').innerText = "✏️ Cập Nhật Vật Tư";
+        document.getElementById('editBannerVatTu').style.display = 'block';
+        document.getElementById('cancelBtnVatTu').style.display = 'block';
+        document.getElementById('formSectionVatTu').scrollIntoView({behavior:'smooth'});
+    }
+
+    function deleteRow(type, id) {
+        if (confirm("Xóa bản ghi này?")) {
+            fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ sheetType: type, action: 'delete', id: id, maDA: currentMaDA, sheetId: currentSheetId }) })
+            .then(() => setTimeout(loadProjectData, 1200));
+        }
+    }
+
+    function resetFormTienDo() {
+        isEditingTienDo = false;
+        document.getElementById('formTienDo').reset();
+        document.getElementById('ngayThang').valueAsDate = new Date();
+        tinhThuTuNgay();
+        document.getElementById('tenCongViec').value = "• ";
+        document.getElementById('mayMoc').value = "• ";
+        document.getElementById('ghiChuTienDo').value = "• ";
+        document.getElementById('formTitleTienDo').innerText = "➕ Thêm Công Việc Mới";
+        document.getElementById('editBannerTienDo').style.display = 'none';
+        document.getElementById('cancelBtnTienDo').style.display = 'none';
+    }
+
+    function resetFormVatTu() {
+        isEditingVatTu = false;
+        document.getElementById('formVatTu').reset();
+        document.getElementById('ngayYeuCau').valueAsDate = new Date();
+        document.getElementById('ghiChuVatTu').value = "• ";
+        document.getElementById('formTitleVatTu').innerText = "➕ Thêm Vật Tư Mới";
+        document.getElementById('editBannerVatTu').style.display = 'none';
+        document.getElementById('cancelBtnVatTu').style.display = 'none';
+    }
+</script>
+</body>
+</html>
