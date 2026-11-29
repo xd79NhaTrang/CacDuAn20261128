@@ -18,6 +18,20 @@
         }
         .btn-guide-edit:hover { background: #d97706; }
 
+        .btn-zalo-kb {
+            background: #0068ff; color: #fff; padding: 5px 10px; border-radius: 20px;
+            font-size: 11px; font-weight: bold; border: none; cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,104,255,0.25);
+        }
+        .btn-zalo-kb:hover { background: #0052cc; }
+
+        .btn-about {
+            background: #64748b; color: #fff; padding: 5px 10px; border-radius: 20px;
+            font-size: 11px; font-weight: bold; border: none; cursor: pointer;
+            box-shadow: 0 2px 4px rgba(100,116,139,0.25);
+        }
+        .btn-about:hover { background: #475569; }
+
         .top-info-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; background: #f8fafc; padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; }
         .folder-links-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 220px; }
         .btn-folder-link {
@@ -60,7 +74,7 @@
         .auth-box button { padding: 10px; background: #28a745; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; }
         .auth-error { color: #dc3545; font-size: 13px; margin-top: 5px; display: none; }
 
-        /* MODAL HUONG DAN EDIT */
+        /* MODAL CHUNG (HUONG DAN / ZALO / ABOUT) */
         .guide-box {
             background: #fff; padding: 18px; border-radius: 10px; width: 100%; max-width: 540px;
             box-shadow: 0 6px 20px rgba(0,0,0,0.25); text-align: left; max-height: 88vh; overflow-y: auto;
@@ -81,6 +95,30 @@
         .guide-steps { margin: 6px 0 0; padding-left: 18px; }
         .guide-steps li { margin-bottom: 6px; }
         .guide-footer { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0; text-align: right; }
+
+        /* ZALO MODAL */
+        .zalo-template-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
+        .zalo-template-btn {
+            background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; padding: 10px 12px;
+            border-radius: 8px; text-align: left; font-size: 13px; font-weight: bold; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; transition: background 0.15s;
+        }
+        .zalo-template-btn:hover { background: #e0f2fe; border-color: #38bdf8; }
+        .zalo-send-tag { background: #0068ff; color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 12px; white-space: nowrap; }
+        .zalo-direct-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+            box-sizing: border-box; background: #0068ff; color: #fff; text-decoration: none;
+            padding: 10px; border-radius: 8px; font-weight: bold; font-size: 13px;
+        }
+        .zalo-direct-btn:hover { background: #0052cc; }
+        .zalo-status-note {
+            display: none; background: #dcfce7; color: #166534; border: 1px solid #86efac;
+            padding: 8px 10px; border-radius: 6px; font-size: 12px; margin-bottom: 10px; font-weight: bold;
+        }
+
+        /* ABOUT LIST */
+        .about-list { margin: 8px 0 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .about-list li { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #0284c7; padding: 8px 10px; border-radius: 6px; }
 
         .btn-back-red { background: #dc3545; color: white; padding: 5px 8px; font-size: 11px; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; }
         .btn-home-blue { background: #0056b3; color: white; padding: 5px 8px; font-size: 11px; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; }
@@ -109,7 +147,7 @@
         .edit-mode-banner { background: #fff3cd; color: #856404; padding: 6px; border-radius: 6px; margin-bottom: 8px; font-weight: bold; display: none; text-align: center; border: 1px solid #ffeeba; font-size: 12px; }
         .footer-phone {
             max-width: 1150px; width: 100%; margin: 8px auto 0 auto;
-            display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap;
+            display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;
             font-size: 11px; font-weight: bold; color: #0284c7;
         }
     </style>
@@ -217,6 +255,69 @@
 
             <div class="guide-footer">
                 <button type="button" onclick="dongHuongDanEdit()" style="background: #6c757d; color: #fff; padding: 7px 16px;">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KẾT BẠN ZALO -->
+    <div id="zaloModal" class="modal-overlay" onclick="if(event.target === this) dongZaloModal()">
+        <div class="guide-box" style="max-width: 460px;">
+            <div class="guide-header">
+                <h3>💬 Kết bạn & Nhắn tin Zalo (0948.017.180)</h3>
+                <button type="button" class="guide-close-x" onclick="dongZaloModal()">&times;</button>
+            </div>
+
+            <p style="margin: 0 0 8px; color: #475569;">
+                Chọn nhanh một mẫu tin nhắn bên dưới (hệ thống sẽ <strong>tự động copy</strong> và mở Zalo để bạn dán & gửi ngay):
+            </p>
+
+            <div id="zaloStatusNote" class="zalo-status-note"></div>
+
+            <div class="zalo-template-list">
+                <button type="button" class="zalo-template-btn" onclick="guiMauZalo('Mình cần tư vấn tạo app để quản lý công việc')">
+                    <span>1. Mình cần tư vấn tạo app để quản lý công việc</span>
+                    <span class="zalo-send-tag">Gửi Zalo ➔</span>
+                </button>
+                <button type="button" class="zalo-template-btn" onclick="guiMauZalo('Mình cần tư vấn bên lĩnh vực cơ khí xây dựng')">
+                    <span>2. Mình cần tư vấn bên lĩnh vực cơ khí xây dựng</span>
+                    <span class="zalo-send-tag">Gửi Zalo ➔</span>
+                </button>
+                <button type="button" class="zalo-template-btn" onclick="guiMauZalo('Mình muốn nói chuyện với bạn hãy gọi lại zalo cho mình nhé')">
+                    <span>3. Mình muốn nói chuyện với bạn hãy gọi lại zalo cho mình nhé</span>
+                    <span class="zalo-send-tag">Gửi Zalo ➔</span>
+                </button>
+            </div>
+
+            <a class="zalo-direct-btn" href="https://zalo.me/0948017180" target="_blank" rel="noopener noreferrer">
+                🤝 Mở Zalo kết bạn ngay (0948.017.180)
+            </a>
+
+            <div class="guide-footer">
+                <button type="button" onclick="dongZaloModal()" style="background: #6c757d; color: #fff; padding: 7px 16px;">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ABOUT -->
+    <div id="aboutModal" class="modal-overlay" onclick="if(event.target === this) dongAboutModal()">
+        <div class="guide-box" style="max-width: 480px;">
+            <div class="guide-header">
+                <h3>ℹ️ Giới thiệu về Ứng dụng (About)</h3>
+                <button type="button" class="guide-close-x" onclick="dongAboutModal()">&times;</button>
+            </div>
+
+            <p style="margin: 0 0 8px;">
+                <strong>Ứng dụng Quản Lý Dự Án & Công Việc</strong> được thiết kế gọn nhẹ, linh hoạt giúp bạn kiểm soát mọi hạng mục nhanh chóng ở bất cứ đâu:
+            </p>
+
+            <ul class="about-list">
+                <li>📱💻 <strong>Đa nền tảng:</strong> Thao tác công việc, kế hoạch, học tập, giải trí... mượt mà trực tiếp trên cả điện thoại lẫn laptop mà không cần cài đặt phức tạp.</li>
+                <li>☁️ <strong>Tự động đồng bộ dữ liệu:</strong> Mọi thay đổi được lưu trữ và cập nhật tức thì trên hệ thống, đảm bảo thông tin luôn mới nhất giữa các thiết bị.</li>
+                <li>🗂️ <strong>Ghi chú trực quan theo dự án:</strong> Dễ dàng note công việc, tiến độ và vật tư một cách khoa học bằng cách tạo và phân chia các dự án lớn và nhỏ riêng biệt.</li>
+            </ul>
+
+            <div class="guide-footer">
+                <button type="button" onclick="dongAboutModal()" style="background: #6c757d; color: #fff; padding: 7px 16px;">Đóng</button>
             </div>
         </div>
     </div>
@@ -375,12 +476,15 @@
 </div>
 
 <div class="footer-phone">
+    <button type="button" class="btn-about no-print" onclick="moAboutModal()">ℹ️ About</button>
+    <button type="button" class="btn-zalo-kb no-print" onclick="moZaloModal()">💬 KB Zalo</button>
     <button type="button" class="btn-guide-edit no-print" onclick="moHuongDanEdit()">📖 Hướng dẫn edit</button>
     <span>0948.017.180</span>
 </div>
 
 <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyt0RyLDCGa7gFyO0qt18WFTe5UjQ25g3tIfTN6PRviSSUz1xJhshGZhrd0uyeSSRqdeg/exec";
+    const ZALO_PHONE = "0948017180";
 
     let currentMaDA = "";
     let currentSheetId = "";
@@ -424,6 +528,50 @@
 
     function dongHuongDanEdit() {
         document.getElementById('guideEditModal').style.display = 'none';
+    }
+
+    function moZaloModal() {
+        document.getElementById('zaloStatusNote').style.display = 'none';
+        document.getElementById('zaloModal').style.display = 'flex';
+    }
+
+    function dongZaloModal() {
+        document.getElementById('zaloModal').style.display = 'none';
+    }
+
+    function guiMauZalo(message) {
+        const noteEl = document.getElementById('zaloStatusNote');
+        const openZalo = () => {
+            window.open(`https://zalo.me/${ZALO_PHONE}`, '_blank', 'noopener,noreferrer');
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(message).then(() => {
+                noteEl.innerText = `✅ Đã copy: "${message}" — Hãy dán vào khung chat Zalo để gửi!`;
+                noteEl.style.display = 'block';
+                openZalo();
+            }).catch(() => {
+                openZalo();
+            });
+        } else {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = message;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            noteEl.innerText = `✅ Đã copy: "${message}" — Hãy dán vào khung chat Zalo để gửi!`;
+            noteEl.style.display = 'block';
+            openZalo();
+        }
+    }
+
+    function moAboutModal() {
+        document.getElementById('aboutModal').style.display = 'flex';
+    }
+
+    function dongAboutModal() {
+        document.getElementById('aboutModal').style.display = 'none';
     }
 
     function taiMenuDuAn() {
