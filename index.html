@@ -70,6 +70,8 @@
         .project-card-actions { display: flex; gap: 6px; }
         .btn-open-proj { flex: 1; background: #0284c7; color: #fff; padding: 8px; font-size: 12px; }
         .btn-copy-link { background: #e2e8f0; color: #334155; padding: 8px 10px; font-size: 12px; }
+        .btn-edit-proj { background: #fef3c7; color: #b45309; padding: 8px 10px; font-size: 12px; }
+        .btn-edit-proj:hover { background: #fde68a; }
         .btn-del-proj { background: #fee2e2; color: #dc2626; padding: 8px 10px; font-size: 12px; }
         .btn-del-proj:hover { background: #fecaca; }
 
@@ -82,6 +84,7 @@
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; padding: 15px; box-sizing: border-box; }
         .auth-box { background: #fff; padding: 20px; border-radius: 8px; width: 100%; max-width: 360px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; max-height: 90vh; overflow-y: auto; }
         .auth-box input, .auth-box select { margin: 6px 0; padding: 9px; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+        .auth-box input:disabled { background: #f1f5f9; color: #64748b; }
         .auth-box button { padding: 10px; background: #28a745; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; }
         .auth-error { color: #dc3545; font-size: 13px; margin-top: 5px; display: none; }
 
@@ -180,10 +183,10 @@
         </div>
     </div>
 
-    <!-- MODAL TẠO DỰ ÁN MỚI -->
+    <!-- MODAL TẠO / SỬA DỰ ÁN -->
     <div id="createProjModal" class="modal-overlay">
         <div class="auth-box">
-            <h3 style="margin-top:0; color:#0056b3;">➕ Tạo Dự Án & File Sheet Mới</h3>
+            <h3 id="projModalTitle" style="margin-top:0; color:#0056b3;">➕ Tạo Dự Án & File Sheet Mới</h3>
             <div class="form-group">
                 <label>Loại dự án:</label>
                 <select id="newLoaiDA">
@@ -216,7 +219,7 @@
                 <input type="text" id="newMatKhau" value="219168" placeholder="Nhập mật khẩu...">
             </div>
             <div style="display: flex; gap: 10px; margin-top: 12px;">
-                <button type="button" id="btnConfirmCreateProj" onclick="submitTaoDuAn()">Tạo Ngay</button>
+                <button type="button" id="btnConfirmCreateProj" onclick="submitTaoHoacSuaDuAn()">Tạo Ngay</button>
                 <button type="button" onclick="dongModalTaoDuAn()" style="background: #6c757d;">Hủy</button>
             </div>
         </div>
@@ -508,6 +511,9 @@
     let currentLoaiDA = "chung";
     let currentMode = "";
     let pendingMode = "edit";
+    let cacheProjects = [];
+    let editingProjectIndex = -1;
+    let isEditingProject = false;
     let cacheTienDo = [];
     let cacheVatTu = [];
     let isEditingTienDo = false;
@@ -588,13 +594,14 @@
         fetch(WEB_APP_URL)
         .then(res => res.json())
         .then(res => {
+            cacheProjects = res.projects || [];
             const container = document.getElementById('projectListContainer');
             container.innerHTML = "";
-            if (!res.projects || res.projects.length === 0) {
+            if (cacheProjects.length === 0) {
                 container.innerHTML = `<div>Chưa có dự án nào. Bấm "➕ Tạo Dự Án Mới" ở góc dưới để bắt đầu.</div>`;
                 return;
             }
-            res.projects.forEach(p => {
+            cacheProjects.forEach((p, idx) => {
                 const isCaNhan = p.loaiDA === "canhan";
                 const badgeHtml = isCaNhan
                     ? `<span class="badge-canhan">🔒 Cá nhân</span>`
@@ -613,6 +620,7 @@
                     <div class="project-card-actions">
                         <button class="btn-open-proj" onclick="moDuAn('${p.maDA}')">Mở dự án ➔</button>
                         <button class="btn-copy-link" onclick="copyLinkDuAn('${p.maDA}')">📋 Link</button>
+                        <button class="btn-edit-proj" title="Sửa dự án" onclick="yeuCauSuaDuAn(${idx})">✏️</button>
                         <button class="btn-del-proj" title="Xóa dự án" onclick="xoaDuAn('${p.maDA}', '${safeTen}', '${safeMK}')">🗑️</button>
                     </div>
                 `;
@@ -623,9 +631,18 @@
         });
     }
 
+    function yeuCauSuaDuAn(idx) {
+        editingProjectIndex = idx;
+        yeuCauMatKhau('editProject');
+    }
+
     function moModalTaoDuAn() {
+        isEditingProject = false;
+        document.getElementById('projModalTitle').innerText = "➕ Tạo Dự Án & File Sheet Mới";
+        document.getElementById('btnConfirmCreateProj').innerText = "Tạo Ngay";
         document.getElementById('newLoaiDA').value = "chung";
         document.getElementById('newMaDA').value = "";
+        document.getElementById('newMaDA').disabled = false;
         document.getElementById('newTenDA').value = "";
         document.getElementById('newLinkAnh').value = "";
         document.getElementById('newLinkPDF').value = "";
@@ -634,11 +651,28 @@
         document.getElementById('createProjModal').style.display = 'flex';
     }
 
+    function moModalSuaDuAn(idx) {
+        const p = cacheProjects[idx];
+        if (!p) return;
+        isEditingProject = true;
+        document.getElementById('projModalTitle').innerText = "✏️ Chỉnh Sửa Thông Tin Dự Án";
+        document.getElementById('btnConfirmCreateProj').innerText = "Lưu Thay Đổi";
+        document.getElementById('newLoaiDA').value = p.loaiDA === "canhan" ? "canhan" : "chung";
+        document.getElementById('newMaDA').value = p.maDA || "";
+        document.getElementById('newMaDA').disabled = true;
+        document.getElementById('newTenDA').value = p.tenDA || "";
+        document.getElementById('newLinkAnh').value = p.linkAnh || "";
+        document.getElementById('newLinkPDF').value = p.linkPDF || "";
+        document.getElementById('newLinkCAD').value = p.linkCAD || "";
+        document.getElementById('newMatKhau').value = p.matKhau || "219168";
+        document.getElementById('createProjModal').style.display = 'flex';
+    }
+
     function dongModalTaoDuAn() {
         document.getElementById('createProjModal').style.display = 'none';
     }
 
-    function submitTaoDuAn() {
+    function submitTaoHoacSuaDuAn() {
         const maDA = document.getElementById('newMaDA').value.trim().replace(/\s+/g, '');
         const tenDA = document.getElementById('newTenDA').value.trim();
         const loaiDA = document.getElementById('newLoaiDA').value;
@@ -651,10 +685,10 @@
 
         const btn = document.getElementById('btnConfirmCreateProj');
         btn.disabled = true;
-        btn.innerText = "Đang tạo file Sheet...";
+        btn.innerText = isEditingProject ? "Đang lưu thay đổi..." : "Đang tạo file Sheet...";
 
         const payload = {
-            action: "createProject",
+            action: isEditingProject ? "editProject" : "createProject",
             loaiDA: loaiDA,
             maDA: maDA,
             tenDA: tenDA,
@@ -666,13 +700,15 @@
 
         fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
         .then(() => {
+            const waitMs = isEditingProject ? 2000 : 4500;
+            const msg = isEditingProject ? "Đã cập nhật thông tin dự án!" : "Đã tạo dự án và file Google Sheet riêng trong thư mục Drive!";
             setTimeout(() => {
                 btn.disabled = false;
-                btn.innerText = "Tạo Ngay";
+                btn.innerText = isEditingProject ? "Lưu Thay Đổi" : "Tạo Ngay";
                 dongModalTaoDuAn();
-                alert("Đã tạo dự án và file Google Sheet riêng trong thư mục Drive!");
+                alert(msg);
                 taiMenuDuAn();
-            }, 4500);
+            }, waitMs);
         });
     }
 
@@ -820,6 +856,7 @@
         let titleText = "🔐 Nhập Mật Khẩu Chỉnh Sửa";
         if (pendingMode === 'view') titleText = "🔐 Nhập Mật Khẩu Xem Dự Án";
         else if (pendingMode === 'createProject') titleText = "🔐 Nhập Mật Khẩu Tạo Dự Án";
+        else if (pendingMode === 'editProject') titleText = "🔐 Nhập Mật Khẩu Sửa Dự Án";
 
         document.getElementById('authModalTitle').innerText = titleText;
         document.getElementById('passwordInput').value = "";
@@ -834,6 +871,17 @@
             if (inputVal === MASTER_ADMIN_PASS) {
                 dongModal();
                 moModalTaoDuAn();
+            } else {
+                document.getElementById('authError').style.display = 'block';
+            }
+            return;
+        }
+        if (pendingMode === 'editProject') {
+            const proj = cacheProjects[editingProjectIndex];
+            const requiredPass = (proj && proj.matKhau) ? String(proj.matKhau).trim() : MASTER_ADMIN_PASS;
+            if (inputVal === requiredPass || inputVal === MASTER_ADMIN_PASS) {
+                dongModal();
+                moModalSuaDuAn(editingProjectIndex);
             } else {
                 document.getElementById('authError').style.display = 'block';
             }
