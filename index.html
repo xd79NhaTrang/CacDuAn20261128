@@ -57,9 +57,14 @@
         .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
         .project-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
         .project-card-title { font-weight: bold; font-size: 14px; color: #0056b3; }
+        .project-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: #64748b; }
+        .badge-chung { background: #dcfce7; color: #166534; padding: 2px 7px; border-radius: 10px; font-weight: bold; font-size: 10px; }
+        .badge-canhan { background: #fef3c7; color: #92400e; padding: 2px 7px; border-radius: 10px; font-weight: bold; font-size: 10px; }
         .project-card-actions { display: flex; gap: 6px; }
         .btn-open-proj { flex: 1; background: #0284c7; color: #fff; padding: 8px; font-size: 12px; }
         .btn-copy-link { background: #e2e8f0; color: #334155; padding: 8px 10px; font-size: 12px; }
+        .btn-del-proj { background: #fee2e2; color: #dc2626; padding: 8px 10px; font-size: 12px; }
+        .btn-del-proj:hover { background: #fecaca; }
         .btn-new-proj { background: #10b981; color: white; padding: 6px 10px; border-radius: 6px; font-weight: bold; font-size: 12px; }
 
         #modeSelector { text-align: center; padding: 25px 10px; display: none; }
@@ -70,11 +75,11 @@
 
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; padding: 15px; box-sizing: border-box; }
         .auth-box { background: #fff; padding: 20px; border-radius: 8px; width: 100%; max-width: 360px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; max-height: 90vh; overflow-y: auto; }
-        .auth-box input { margin: 6px 0; padding: 9px; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+        .auth-box input, .auth-box select { margin: 6px 0; padding: 9px; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
         .auth-box button { padding: 10px; background: #28a745; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; }
         .auth-error { color: #dc3545; font-size: 13px; margin-top: 5px; display: none; }
 
-        /* MODAL CHUNG (HUONG DAN / ZALO / ABOUT) */
+        /* MODAL CHUNG */
         .guide-box {
             background: #fff; padding: 18px; border-radius: 10px; width: 100%; max-width: 540px;
             box-shadow: 0 6px 20px rgba(0,0,0,0.25); text-align: left; max-height: 88vh; overflow-y: auto;
@@ -178,6 +183,13 @@
         <div class="auth-box">
             <h3 style="margin-top:0; color:#0056b3;">➕ Tạo Dự Án & File Sheet Mới</h3>
             <div class="form-group">
+                <label>Loại dự án:</label>
+                <select id="newLoaiDA">
+                    <option value="chung">🌐 Dự án chung (Xem tự do, sửa cần mật khẩu)</option>
+                    <option value="canhan">🔒 Dự án cá nhân (Xem & sửa đều cần mật khẩu)</option>
+                </select>
+            </div>
+            <div class="form-group">
                 <label>Mã dự án (viết liền không dấu):</label>
                 <input type="text" id="newMaDA" placeholder="VD: camlam, nhatrang">
             </div>
@@ -198,8 +210,8 @@
                 <input type="text" id="newLinkCAD" placeholder="https://drive.google.com/...">
             </div>
             <div class="form-group">
-                <label>Mật khẩu chỉnh sửa:</label>
-                <input type="text" id="newMatKhau" value="219168">
+                <label>Mật khẩu bảo vệ:</label>
+                <input type="text" id="newMatKhau" value="219168" placeholder="Nhập mật khẩu...">
             </div>
             <div style="display: flex; gap: 10px; margin-top: 12px;">
                 <button type="button" id="btnConfirmCreateProj" onclick="submitTaoDuAn()">Tạo Ngay</button>
@@ -352,15 +364,15 @@
     <div id="modeSelector" class="section-box">
         <h3>Vui lòng chọn chế độ truy cập hệ thống:</h3>
         <div class="mode-buttons">
-            <button class="btn-mode btn-view-only" onclick="chonCheDo('view')">👁️ Xem chi tiết</button>
-            <button class="btn-mode btn-edit-mode" onclick="yeuCauMatKhau()">✏️ Xem và chỉnh sửa</button>
+            <button class="btn-mode btn-view-only" onclick="xuLyNutXem()">👁️ Xem chi tiết</button>
+            <button class="btn-mode btn-edit-mode" onclick="xuLyNutChinhSua()">✏️ Xem và chỉnh sửa</button>
         </div>
     </div>
 
     <!-- MẬT KHẨU -->
     <div id="authModal" class="modal-overlay">
         <div class="auth-box">
-            <h3>🔐 Nhập Mật Khẩu Chỉnh Sửa</h3>
+            <h3 id="authModalTitle">🔐 Nhập Mật Khẩu</h3>
             <input type="password" id="passwordInput" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') kiemTraMatKhau()">
             <div id="authError" class="auth-error">❌ Mật khẩu không chính xác!</div>
             <div style="display: flex; gap: 10px; margin-top: 10px;">
@@ -485,11 +497,14 @@
 <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyt0RyLDCGa7gFyO0qt18WFTe5UjQ25g3tIfTN6PRviSSUz1xJhshGZhrd0uyeSSRqdeg/exec";
     const ZALO_PHONE = "0948017180";
+    const MASTER_DELETE_PASS = "219168";
 
     let currentMaDA = "";
     let currentSheetId = "";
     let currentMatKhau = "219168";
+    let currentLoaiDA = "chung";
     let currentMode = "";
+    let pendingMode = "edit";
     let cacheTienDo = [];
     let cacheVatTu = [];
     let isEditingTienDo = false;
@@ -522,22 +537,14 @@
         }
     };
 
-    function moHuongDanEdit() {
-        document.getElementById('guideEditModal').style.display = 'flex';
-    }
-
-    function dongHuongDanEdit() {
-        document.getElementById('guideEditModal').style.display = 'none';
-    }
+    function moHuongDanEdit() { document.getElementById('guideEditModal').style.display = 'flex'; }
+    function dongHuongDanEdit() { document.getElementById('guideEditModal').style.display = 'none'; }
 
     function moZaloModal() {
         document.getElementById('zaloStatusNote').style.display = 'none';
         document.getElementById('zaloModal').style.display = 'flex';
     }
-
-    function dongZaloModal() {
-        document.getElementById('zaloModal').style.display = 'none';
-    }
+    function dongZaloModal() { document.getElementById('zaloModal').style.display = 'none'; }
 
     function guiMauZalo(message) {
         const noteEl = document.getElementById('zaloStatusNote');
@@ -550,9 +557,7 @@
                 noteEl.innerText = `✅ Đã copy: "${message}" — Hãy dán vào khung chat Zalo để gửi!`;
                 noteEl.style.display = 'block';
                 openZalo();
-            }).catch(() => {
-                openZalo();
-            });
+            }).catch(() => openZalo());
         } else {
             const tempInput = document.createElement('textarea');
             tempInput.value = message;
@@ -566,13 +571,8 @@
         }
     }
 
-    function moAboutModal() {
-        document.getElementById('aboutModal').style.display = 'flex';
-    }
-
-    function dongAboutModal() {
-        document.getElementById('aboutModal').style.display = 'none';
-    }
+    function moAboutModal() { document.getElementById('aboutModal').style.display = 'flex'; }
+    function dongAboutModal() { document.getElementById('aboutModal').style.display = 'none'; }
 
     function taiMenuDuAn() {
         document.getElementById('projectTitle').innerText = "DANH SÁCH DỰ ÁN";
@@ -597,14 +597,25 @@
                 return;
             }
             res.projects.forEach(p => {
+                const isCaNhan = p.loaiDA === "canhan";
+                const badgeHtml = isCaNhan
+                    ? `<span class="badge-canhan">🔒 Cá nhân</span>`
+                    : `<span class="badge-chung">🌐 Chung</span>`;
+                const safeTen = String(p.tenDA || "").replace(/'/g, "\\'");
+                const safeMK = String(p.matKhau || "219168").replace(/'/g, "\\'");
+
                 const card = document.createElement('div');
                 card.className = 'project-card';
                 card.innerHTML = `
                     <div class="project-card-title">🏗️ ${p.tenDA}</div>
-                    <div style="font-size: 11px; color: #64748b;">Mã: <b>${p.maDA}</b></div>
+                    <div class="project-meta-row">
+                        <span>Mã: <b>${p.maDA}</b></span>
+                        ${badgeHtml}
+                    </div>
                     <div class="project-card-actions">
                         <button class="btn-open-proj" onclick="moDuAn('${p.maDA}')">Mở dự án ➔</button>
                         <button class="btn-copy-link" onclick="copyLinkDuAn('${p.maDA}')">📋 Link</button>
+                        <button class="btn-del-proj" title="Xóa dự án" onclick="xoaDuAn('${p.maDA}', '${safeTen}', '${safeMK}')">🗑️</button>
                     </div>
                 `;
                 container.appendChild(card);
@@ -615,6 +626,7 @@
     }
 
     function moModalTaoDuAn() {
+        document.getElementById('newLoaiDA').value = "chung";
         document.getElementById('newMaDA').value = "";
         document.getElementById('newTenDA').value = "";
         document.getElementById('newLinkAnh').value = "";
@@ -631,22 +643,27 @@
     function submitTaoDuAn() {
         const maDA = document.getElementById('newMaDA').value.trim().replace(/\s+/g, '');
         const tenDA = document.getElementById('newTenDA').value.trim();
+        const loaiDA = document.getElementById('newLoaiDA').value;
+        const matKhau = document.getElementById('newMatKhau').value.trim() || "219168";
+
         if (!maDA || !tenDA) {
             alert("Vui lòng nhập Mã dự án và Tên dự án!");
             return;
         }
+
         const btn = document.getElementById('btnConfirmCreateProj');
         btn.disabled = true;
         btn.innerText = "Đang tạo file Sheet...";
 
         const payload = {
             action: "createProject",
+            loaiDA: loaiDA,
             maDA: maDA,
             tenDA: tenDA,
             linkAnh: document.getElementById('newLinkAnh').value.trim(),
             linkPDF: document.getElementById('newLinkPDF').value.trim(),
             linkCAD: document.getElementById('newLinkCAD').value.trim(),
-            matKhau: document.getElementById('newMatKhau').value.trim() || "219168"
+            matKhau: matKhau
         };
 
         fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
@@ -657,7 +674,30 @@
                 dongModalTaoDuAn();
                 alert("Đã tạo dự án và file Google Sheet riêng trong thư mục Drive!");
                 taiMenuDuAn();
-            }, 2500);
+            }, 4500);
+        });
+    }
+
+    function xoaDuAn(maDA, tenDA, matKhauDuAn) {
+        if (!confirm(`Bạn có chắc chắn muốn XÓA dự án "${tenDA}"?\n(File Google Sheet của dự án sẽ được chuyển vào thùng rác Drive)`)) {
+            return;
+        }
+        const requiredPass = matKhauDuAn || MASTER_DELETE_PASS;
+        const nhapMK = prompt("Nhập mật khẩu để xác nhận XÓA dự án:");
+        if (nhapMK === null) return;
+        if (nhapMK.trim() !== requiredPass) {
+            alert("❌ Mật khẩu không đúng! Đã hủy thao tác xóa.");
+            return;
+        }
+
+        fetch(WEB_APP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ action: "deleteProject", maDA: maDA })
+        }).then(() => {
+            alert("Đã xóa dự án!");
+            setTimeout(taiMenuDuAn, 1800);
         });
     }
 
@@ -681,6 +721,8 @@
         window.history.pushState({}, '', url);
         currentMaDA = "";
         currentSheetId = "";
+        currentMatKhau = "219168";
+        currentLoaiDA = "chung";
         currentMode = "";
         taiMenuDuAn();
     }
@@ -709,7 +751,8 @@
             const p = res.project;
             document.getElementById('projectTitle').innerText = p.tenDA;
             document.title = "App " + p.tenDA;
-            currentMatKhau = p.matKhau || "219168";
+            currentMatKhau = String(p.matKhau || "219168").trim();
+            currentLoaiDA = p.loaiDA === "canhan" ? "canhan" : "chung";
             currentSheetId = p.sheetId || "";
 
             setFolderLink('linkAnh', p.linkAnh);
@@ -739,6 +782,20 @@
         }
     }
 
+    function xuLyNutXem() {
+        // Dự án chung: xem không cần mật khẩu | Dự án cá nhân: xem cần mật khẩu
+        if (currentLoaiDA === "canhan") {
+            yeuCauMatKhau('view');
+        } else {
+            chonCheDo('view');
+        }
+    }
+
+    function xuLyNutChinhSua() {
+        // Cả dự án chung và cá nhân muốn chỉnh sửa đều phải nhập mật khẩu
+        yeuCauMatKhau('edit');
+    }
+
     function chonCheDo(mode) {
         currentMode = mode;
         document.getElementById('modeSelector').style.display = 'none';
@@ -762,7 +819,10 @@
         renderVatTu();
     }
 
-    function yeuCauMatKhau() {
+    function yeuCauMatKhau(targetMode) {
+        pendingMode = targetMode || 'edit';
+        document.getElementById('authModalTitle').innerText =
+            pendingMode === 'view' ? "🔐 Nhập Mật Khẩu Xem Dự Án" : "🔐 Nhập Mật Khẩu Chỉnh Sửa";
         document.getElementById('passwordInput').value = "";
         document.getElementById('authError').style.display = 'none';
         document.getElementById('authModal').style.display = 'flex';
@@ -770,8 +830,12 @@
     }
     function dongModal() { document.getElementById('authModal').style.display = 'none'; }
     function kiemTraMatKhau() {
-        if (document.getElementById('passwordInput').value === currentMatKhau) { dongModal(); chonCheDo('edit'); }
-        else { document.getElementById('authError').style.display = 'block'; }
+        if (document.getElementById('passwordInput').value === currentMatKhau) {
+            dongModal();
+            chonCheDo(pendingMode);
+        } else {
+            document.getElementById('authError').style.display = 'block';
+        }
     }
     function quayLaiChonCheDo() {
         currentMode = "";
