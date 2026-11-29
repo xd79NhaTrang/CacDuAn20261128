@@ -9,14 +9,8 @@
         .container { max-width: 1150px; background: #fff; padding: 10px; margin: auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); flex: 1; width: 100%; box-sizing: border-box; }
         
         .header-banner { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 2px solid #f1f5f9; padding-bottom: 6px; flex-wrap: wrap; gap: 6px; }
-        .header-right-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         h2 { color: #0056b3; margin: 0; font-size: 16px; }
         
-        .slogan-badge {
-            background: linear-gradient(135deg, #0284c7, #0056b3);
-            color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;
-            box-shadow: 0 2px 5px rgba(0,86,179,0.2);
-        }
         .btn-guide-edit {
             background: #f59e0b; color: #fff; padding: 5px 10px; border-radius: 20px;
             font-size: 11px; font-weight: bold; border: none; cursor: pointer;
@@ -113,7 +107,11 @@
         .group-cell { line-height: 1.2; text-align: center; font-weight: bold; color: #1e40af; background: #dbeafe; padding: 4px 2px; border-radius: 4px; font-size: 10px; word-wrap: break-word; }
         .badge-nghi { background: #fee2e2; color: #dc2626; padding: 2px 5px; border-radius: 4px; font-weight: bold; display: inline-block; }
         .edit-mode-banner { background: #fff3cd; color: #856404; padding: 6px; border-radius: 6px; margin-bottom: 8px; font-weight: bold; display: none; text-align: center; border: 1px solid #ffeeba; font-size: 12px; }
-        .footer-phone { max-width: 1150px; margin: 8px auto 0 auto; text-align: right; font-size: 11px; font-weight: bold; color: #0284c7; }
+        .footer-phone {
+            max-width: 1150px; width: 100%; margin: 8px auto 0 auto;
+            display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap;
+            font-size: 11px; font-weight: bold; color: #0284c7;
+        }
     </style>
 </head>
 <body>
@@ -121,10 +119,6 @@
 <div class="container">
     <div class="header-banner">
         <h2 id="projectTitle">DANH SÁCH DỰ ÁN</h2>
-        <div class="header-right-tools">
-            <button type="button" class="btn-guide-edit no-print" onclick="moHuongDanEdit()">📖 Hướng dẫn edit</button>
-            <div class="slogan-badge">📱 phone là phải có app 🚀</div>
-        </div>
     </div>
 
     <!-- MÀN HÌNH MENU CHỌN DỰ ÁN -->
@@ -380,7 +374,10 @@
     </div>
 </div>
 
-<div class="footer-phone">0948.017.180</div>
+<div class="footer-phone">
+    <button type="button" class="btn-guide-edit no-print" onclick="moHuongDanEdit()">📖 Hướng dẫn edit</button>
+    <span>0948.017.180</span>
+</div>
 
 <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyt0RyLDCGa7gFyO0qt18WFTe5UjQ25g3tIfTN6PRviSSUz1xJhshGZhrd0uyeSSRqdeg/exec";
