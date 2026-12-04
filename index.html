@@ -202,6 +202,10 @@
                 <input type="text" id="newTenDA" placeholder="VD: CÔNG TRÌNH A HOÀI CAM LÂM">
             </div>
             <div class="form-group">
+                <label>Link thư mục dự án (tùy chọn):</label>
+                <input type="text" id="newLinkDuAn" placeholder="https://drive.google.com/...">
+            </div>
+            <div class="form-group">
                 <label>Link thư mục Ảnh (tùy chọn):</label>
                 <input type="text" id="newLinkAnh" placeholder="https://drive.google.com/...">
             </div>
@@ -341,6 +345,7 @@
     <!-- THANH THÔNG TIN DỰ ÁN -->
     <div id="projectTopBar" class="top-info-bar" style="display: none;">
         <div class="folder-links-group">
+            <a id="linkDuAn" href="#" target="_blank" class="btn-folder-link" style="display: none;">🗂️ THƯ MỤC DỰ ÁN</a>
             <a id="linkAnh" href="#" target="_blank" class="btn-folder-link" style="display: none;">📁 THƯ MỤC ẢNH</a>
             <a id="linkPDF" href="#" target="_blank" class="btn-folder-link" style="display: none;">📄 THƯ MỤC BẢN VẼ PDF</a>
             <a id="linkCAD" href="#" target="_blank" class="btn-folder-link" style="display: none;">📐 THƯ MỤC BẢN VẼ CAD</a>
@@ -642,6 +647,7 @@
         document.getElementById('newMaDA').value = "";
         document.getElementById('newMaDA').disabled = false;
         document.getElementById('newTenDA').value = "";
+        document.getElementById('newLinkDuAn').value = "";
         document.getElementById('newLinkAnh').value = "";
         document.getElementById('newLinkPDF').value = "";
         document.getElementById('newLinkCAD').value = "";
@@ -659,6 +665,7 @@
         document.getElementById('newMaDA').value = p.maDA || "";
         document.getElementById('newMaDA').disabled = true;
         document.getElementById('newTenDA').value = p.tenDA || "";
+        document.getElementById('newLinkDuAn').value = p.linkDuAn || p.linkDA || "";
         document.getElementById('newLinkAnh').value = p.linkAnh || "";
         document.getElementById('newLinkPDF').value = p.linkPDF || "";
         document.getElementById('newLinkCAD').value = p.linkCAD || "";
@@ -675,6 +682,7 @@
         const tenDA = document.getElementById('newTenDA').value.trim();
         const loaiDA = document.getElementById('newLoaiDA').value;
         const matKhau = document.getElementById('newMatKhau').value.trim() || "219168";
+        const linkDuAn = document.getElementById('newLinkDuAn').value.trim();
 
         if (!maDA || !tenDA) {
             alert("Vui lòng nhập Mã dự án và Tên dự án!");
@@ -690,6 +698,8 @@
             loaiDA: loaiDA,
             maDA: maDA,
             tenDA: tenDA,
+            linkDuAn: linkDuAn,
+            linkDA: linkDuAn,
             linkAnh: document.getElementById('newLinkAnh').value.trim(),
             linkPDF: document.getElementById('newLinkPDF').value.trim(),
             linkCAD: document.getElementById('newLinkCAD').value.trim(),
@@ -786,6 +796,7 @@
             currentLoaiDA = p.loaiDA === "canhan" ? "canhan" : "chung";
             currentSheetId = p.sheetId || "";
 
+            setFolderLink('linkDuAn', p.linkDuAn || p.linkDA);
             setFolderLink('linkAnh', p.linkAnh);
             setFolderLink('linkPDF', p.linkPDF);
             setFolderLink('linkCAD', p.linkCAD);
