@@ -48,6 +48,31 @@
         }
         .btn-about:hover { background: #475569; }
 
+        /* --- NÚT XUẤT PDF --- */
+        .section-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+        .btn-export-pdf {
+            background: #dc2626;
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 4px rgba(220,38,38,0.2);
+        }
+        .btn-export-pdf:hover { background: #b91c1c; }
+
         /* --- HIỆU ỨNG VÒNG XOAY CHỜ (SPINNER) --- */
         #loadingOverlay {
             display: none;
@@ -270,6 +295,28 @@
         .vt-date-alt {
             background-color: #f8fafc !important;
         }
+
+        /* --- ĐỊNH DẠNG KHI IN / XUẤT PDF --- */
+        .print-only-meta {
+            display: none;
+            font-size: 11px;
+            color: #475569;
+            margin-bottom: 8px;
+        }
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            body { background: #fff !important; padding: 0 !important; margin: 0 !important; display: block !important; }
+            .container { max-width: 100% !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+            .no-print, .col-action, .footer-phone, #projectTopBar, #modeSelector, #loadingOverlay, .modal-overlay { display: none !important; }
+            .print-only-meta { display: block !important; }
+            .section-box { border: none !important; background: #fff !important; padding: 0 !important; margin: 0 !important; }
+            .table-scroll-wrap { overflow: visible !important; }
+            table { min-width: 0 !important; width: 100% !important; font-size: 10px !important; page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            th { background-color: #0056b3 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body.print-vattu #printableArea { display: none !important; }
+            body.print-tiendo #inventorySection { display: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -287,6 +334,7 @@
         <h2 id="projectTitle">DANH SÁCH DỰ ÁN</h2>
         <a href="https://xd79nhatrang.github.io/Quan-ly-link/" class="btn-main-home no-print">🏠 VỀ TRANG CHỦ</a>
     </div>
+    <div id="printMeta" class="print-only-meta"></div>
 
     <!-- MÀN HÌNH MENU CHỌN DỰ ÁN -->
     <div id="projectMenu" class="section-box" style="display: none;">
@@ -514,15 +562,16 @@
         </div>
 
         <!-- BẢNG VẬT TƯ -->
-        <div class="section-box">
-            <div style="margin-bottom: 6px;">
+        <div class="section-box" id="inventorySection">
+            <div class="section-header-bar">
                 <h3 style="margin: 0; color: #0369a1; font-size: 14px;">📦 Bảng Vật Tư</h3>
+                <button type="button" class="btn-export-pdf no-print" onclick="xuatPDF('vattu')">🖨️ Xuất PDF Vật Tư</button>
             </div>
             <div class="table-scroll-wrap">
                 <table>
                     <thead>
                         <tr>
-                            <th style="width: 35px; text-align: center;">STT</th>
+                            <th style="width: 40px; text-align: center;">STT</th>
                             <th>Tên vật tư</th>
                             <th style="width: 50px; text-align: center;">ĐVT</th>
                             <th style="width: 60px; text-align: center;">SL</th>
@@ -542,8 +591,9 @@
 
         <!-- BẢNG TIẾN ĐỘ THI CÔNG -->
         <div class="section-box" id="printableArea">
-            <div style="margin-bottom: 6px;">
+            <div class="section-header-bar">
                 <h3 style="margin: 0; color: #333; font-size: 14px;">📊 Tiến Độ Thi Công</h3>
+                <button type="button" class="btn-export-pdf no-print" onclick="xuatPDF('tiendo')">🖨️ Xuất PDF Tiến Độ</button>
             </div>
             <div class="table-scroll-wrap">
                 <table>
@@ -662,6 +712,24 @@
 
     function hideLoading() {
         document.getElementById('loadingOverlay').style.display = 'none';
+    }
+
+    // --- HÀM XUẤT PDF CHO TỪNG BẢNG ---
+    function xuatPDF(type) {
+        const now = new Date();
+        const ngayStr = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        const label = type === 'vattu' ? 'BẢNG VẬT TƯ' : 'TIẾN ĐỘ THI CÔNG';
+
+        document.getElementById('printMeta').innerText = `Báo cáo: ${label} | Ngày xuất: ${ngayStr}`;
+        document.body.classList.remove('print-vattu', 'print-tiendo');
+        document.body.classList.add(type === 'vattu' ? 'print-vattu' : 'print-tiendo');
+
+        const cleanup = () => {
+            document.body.classList.remove('print-vattu', 'print-tiendo');
+            window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        window.print();
     }
 
     window.onload = function() {
@@ -1194,27 +1262,54 @@
             return;
         }
 
+        // Bước 1: Đếm số lượng vật tư theo từng "Ngày về" để biết ngày nào có >= 2 món
+        const countByNgayVe = {};
+        cacheVatTu.forEach(row => {
+            const nv = String(row.ngayVe || '').trim();
+            if (nv !== '') {
+                countByNgayVe[nv] = (countByNgayVe[nv] || 0) + 1;
+            }
+        });
+
+        // Bước 2: Gán số thứ tự (trùng ngày về -> 9.1, 9.2...; lẻ 1 món -> số nguyên 9)
+        let mainStt = 0;
+        const assignedGroupStt = {};
+        const subIndexByNgayVe = {};
         let prevDate = null;
         let isAltGroup = false;
 
         cacheVatTu.forEach((row, idx) => {
-            let stt = idx + 1;
-            const curDate = String(row.ngayYeuCau || '').trim();
-            const isNewDateGroup = (prevDate !== null && curDate !== prevDate);
+            const curNgayVe = String(row.ngayVe || '').trim();
+            const curDateGroup = curNgayVe || String(row.ngayYeuCau || '').trim();
+            const isNewDateGroup = (prevDate !== null && curDateGroup !== prevDate);
             if (isNewDateGroup) isAltGroup = !isAltGroup;
-            prevDate = curDate;
+            prevDate = curDateGroup;
+
+            let displayStt = "";
+            if (curNgayVe !== '' && countByNgayVe[curNgayVe] > 1) {
+                if (!assignedGroupStt[curNgayVe]) {
+                    mainStt++;
+                    assignedGroupStt[curNgayVe] = mainStt;
+                    subIndexByNgayVe[curNgayVe] = 0;
+                }
+                subIndexByNgayVe[curNgayVe]++;
+                displayStt = `${assignedGroupStt[curNgayVe]}.${subIndexByNgayVe[curNgayVe]}`;
+            } else {
+                mainStt++;
+                displayStt = String(mainStt);
+            }
 
             let tr = document.createElement('tr');
             if (isNewDateGroup) tr.classList.add('vt-date-group-start');
             if (isAltGroup) tr.classList.add('vt-date-alt');
 
             tr.innerHTML = `
-                <td style="text-align:center; font-weight:bold;">${stt}</td>
+                <td style="text-align:center; font-weight:bold; color:${displayStt.includes('.') ? '#0369a1' : '#333'};">${displayStt}</td>
                 <td><b>${row.tenVatTu || ''}</b></td>
                 <td style="text-align:center;">${row.donVi || ''}</td>
                 <td style="text-align:center; font-weight:bold; color:#0284c7;">${row.soLuong || 0}</td>
-                <td style="text-align:center; font-weight:${isNewDateGroup || idx === 0 ? 'bold' : 'normal'}; color:${isNewDateGroup || idx === 0 ? '#0369a1' : '#475569'};">${row.ngayYeuCau || ''}</td>
-                <td style="text-align:center;">${row.ngayVe || ''}</td>
+                <td style="text-align:center;">${row.ngayYeuCau || ''}</td>
+                <td style="text-align:center; font-weight:${curNgayVe !== '' ? 'bold' : 'normal'}; color:${curNgayVe !== '' ? '#0369a1' : '#475569'};">${row.ngayVe || ''}</td>
                 <td>${row.chungLoai || ''}</td>
                 <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.ghiChu || ''}</div></td>
                 <td style="text-align:center;" class="col-action no-print">
