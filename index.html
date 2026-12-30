@@ -95,7 +95,7 @@
             accent-color: #dc2626;
             margin: 0;
         }
-        tr.vt-row-selected td {
+        tr.vt-row-selected td, tr.td-row-selected td {
             background-color: #fee2e2 !important;
         }
 
@@ -627,12 +627,20 @@
         <div class="section-box" id="printableArea">
             <div class="section-header-bar">
                 <h3 style="margin: 0; color: #333; font-size: 14px;">📊 Tiến Độ Thi Công</h3>
-                <button type="button" class="btn-export-pdf no-print" onclick="xuatPDF('tiendo')">🖨️ Xuất PDF Tiến Độ</button>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;" class="no-print">
+                    <button type="button" id="btnDelSelectedTienDo" class="btn-del-selected" onclick="xoaNhieuTienDo()">
+                        🗑️ Xóa đã chọn (<span id="countSelectedTienDo">0</span>)
+                    </button>
+                    <button type="button" class="btn-export-pdf" onclick="xuatPDF('tiendo')">🖨️ Xuất PDF Tiến Độ</button>
+                </div>
             </div>
             <div class="table-scroll-wrap">
                 <table>
                     <thead>
                         <tr>
+                            <th style="width: 32px; text-align: center;" class="col-action no-print">
+                                <input type="checkbox" id="checkAllTienDo" class="vt-check" title="Chọn tất cả" onchange="chonTatCaTienDo(this)">
+                            </th>
                             <th style="width: 40px; text-align: center;">STT</th>
                             <th style="width: 45px; text-align: center;">Nhóm</th>
                             <th style="width: 75px; text-align: center;">Ngày</th>
@@ -646,7 +654,7 @@
                         </tr>
                     </thead>
                     <tbody id="tableBodyDesktop">
-                        <tr><td colspan="10" style="text-align: center;">Đang chờ tải dữ liệu...</td></tr>
+                        <tr><td colspan="11" style="text-align: center;">Đang chờ tải dữ liệu...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1111,6 +1119,7 @@
             document.getElementById('formSectionVatTu').style.display = 'none';
             document.getElementById('sheetLinkBtn').style.display = 'none';
             document.getElementById('btnDelSelectedVatTu').style.display = 'none';
+            document.getElementById('btnDelSelectedTienDo').style.display = 'none';
             actionHeaders.forEach(el => el.style.display = 'none');
         } else {
             document.getElementById('formSectionTienDo').style.display = 'block';
@@ -1196,8 +1205,12 @@
     function renderTienDo() {
         const tbody = document.getElementById('tableBodyDesktop');
         tbody.innerHTML = "";
+        const checkAllEl = document.getElementById('checkAllTienDo');
+        if (checkAllEl) checkAllEl.checked = false;
+
         if (cacheTienDo.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;">Chưa có dữ liệu.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;">Chưa có dữ liệu.</td></tr>`;
+            capNhatNutXoaNhieuTienDo();
             return;
         }
 
@@ -1247,6 +1260,9 @@
 
             const actionDisplay = currentMode === 'edit' ? 'table-cell' : 'none';
             tr.innerHTML = `
+                <td style="text-align:center; display:${actionDisplay};" class="col-action no-print">
+                    <input type="checkbox" class="vt-check td-row-check" value="${row.id}" onchange="doiTrangThaiChonTienDo(this)">
+                </td>
                 <td style="text-align:center; font-weight:bold; color:${displayStt.includes('.') ? '#0369a1' : '#333'};">${displayStt}</td>
                 <td><div class="group-cell">${row.nhomCongViec || ''}</div></td>
                 <td style="text-align:center; font-weight:${displayStt.includes('.') ? 'bold' : 'normal'};">${row.ngayThang || ''}</td>
@@ -1262,6 +1278,74 @@
             `;
             tbody.appendChild(tr);
         });
+
+        capNhatNutXoaNhieuTienDo();
+    }
+
+    function chonTatCaTienDo(master) {
+        const checkboxes = document.querySelectorAll('.td-row-check');
+        checkboxes.forEach(cb => {
+            cb.checked = master.checked;
+            cb.closest('tr').classList.toggle('td-row-selected', master.checked);
+        });
+        capNhatNutXoaNhieuTienDo();
+    }
+
+    function doiTrangThaiChonTienDo(cb) {
+        cb.closest('tr').classList.toggle('td-row-selected', cb.checked);
+        const all = document.querySelectorAll('.td-row-check');
+        const checked = document.querySelectorAll('.td-row-check:checked');
+        const checkAllEl = document.getElementById('checkAllTienDo');
+        if (checkAllEl) {
+            checkAllEl.checked = (all.length > 0 && all.length === checked.length);
+        }
+        capNhatNutXoaNhieuTienDo();
+    }
+
+    function capNhatNutXoaNhieuTienDo() {
+        const count = document.querySelectorAll('.td-row-check:checked').length;
+        const btn = document.getElementById('btnDelSelectedTienDo');
+        const countEl = document.getElementById('countSelectedTienDo');
+        if (countEl) countEl.innerText = count;
+        if (btn) {
+            btn.style.display = (currentMode === 'edit' && count > 0) ? 'inline-flex' : 'none';
+        }
+    }
+
+    async function xoaNhieuTienDo() {
+        const checked = Array.from(document.querySelectorAll('.td-row-check:checked'));
+        if (checked.length === 0) return;
+
+        if (!confirm(`Bạn có chắc chắn muốn XÓA ${checked.length} dòng tiến độ đã chọn?`)) {
+            return;
+        }
+
+        const total = checked.length;
+        try {
+            for (let i = 0; i < total; i++) {
+                const id = checked[i].value;
+                showLoading(`Đang xóa tiến độ ${i + 1}/${total}...`);
+                await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sheetType: 'tiendo',
+                        action: 'delete',
+                        id: id,
+                        maDA: currentMaDA,
+                        sheetId: currentSheetId
+                    })
+                });
+                if (i < total - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 450));
+                }
+            }
+            setTimeout(loadProjectData, 1200);
+        } catch (err) {
+            hideLoading();
+            alert("Lỗi kết nối khi xóa nhiều tiến độ!");
+        }
     }
 
     function themDongVatTu(data = null) {
