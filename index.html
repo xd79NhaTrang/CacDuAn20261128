@@ -197,7 +197,7 @@
         label { display: block; font-weight: bold; margin-bottom: 3px; font-size: 12px; color: #003366; }
         input, select, textarea { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; font-family: Arial, sans-serif; }
         
-        #tenCongViec, #mayMoc, #ghiChuTienDo, #ghiChuVatTu { color: #0284c7; font-weight: bold; line-height: 1.4; resize: vertical; min-height: 60px; }
+        #tenCongViec, #mayMoc, #ghiChuTienDo { color: #0284c7; font-weight: bold; line-height: 1.4; resize: vertical; min-height: 60px; }
 
         button { cursor: pointer; border: none; border-radius: 6px; font-weight: bold; padding: 7px 10px; }
         .btn-submit { background: #007bff; color: white; width: 100%; font-size: 14px; margin-top: 6px; padding: 9px; }
@@ -216,6 +216,59 @@
             max-width: 1150px; width: 100%; margin: 8px auto 0 auto;
             display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;
             font-size: 11px; font-weight: bold; color: #0284c7;
+        }
+
+        /* --- NÂNG CẤP NHẬP NHIỀU VẬT TƯ CÙNG NGÀY --- */
+        .vattu-row-card {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 8px;
+            position: relative;
+        }
+        .vattu-row-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #0369a1;
+        }
+        .btn-remove-vt-row {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 3px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+        }
+        .btn-remove-vt-row:hover { background: #fecaca; }
+        .vattu-grid-3 {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 8px;
+        }
+        @media (max-width: 600px) {
+            .vattu-grid-3 { grid-template-columns: 1fr 1fr; }
+            .vattu-grid-3 .vt-col-name { grid-column: 1 / -1; }
+        }
+        .btn-add-vt-row {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px dashed #0284c7;
+            width: 100%;
+            padding: 8px;
+            font-size: 12px;
+            margin-top: 2px;
+            margin-bottom: 6px;
+        }
+        .btn-add-vt-row:hover { background: #bae6fd; }
+        .vt-date-group-start td {
+            border-top: 2px solid #0284c7 !important;
+        }
+        .vt-date-alt {
+            background-color: #f8fafc !important;
         }
     </style>
 </head>
@@ -536,22 +589,38 @@
             </form>
         </div>
 
-        <!-- FORM THÊM / SỬA VẬT TƯ -->
+        <!-- FORM THÊM / SỬA VẬT TƯ (HỖ TRỢ NHIỀU LOẠI TRONG 1 NGÀY) -->
         <div class="section-box no-print" id="formSectionVatTu" style="display: none;">
             <h3 id="formTitleVatTu" style="margin-top: 0; color: #0369a1; font-size: 14px;">➕ Thêm Vật Tư Mới</h3>
-            <div id="editBannerVatTu" class="edit-mode-banner">✏️ Đang chỉnh sửa bản ghi Vật Tư</div>
+            <div id="editBannerVatTu" class="edit-mode-banner">✏️ Đang chỉnh sửa 1 bản ghi Vật Tư</div>
             
             <form id="formVatTu">
                 <input type="hidden" id="editIdVatTu">
-                <div class="form-group"><label>Tên vật tư:</label><input type="text" id="tenVatTu" required></div>
-                <div class="form-group"><label>Đơn vị tính:</label><input type="text" id="donVi" required></div>
-                <div class="form-group"><label>Số lượng:</label><input type="number" step="any" id="soLuongVatTu" required></div>
-                <div class="form-group"><label>Ngày yêu cầu:</label><input type="date" id="ngayYeuCau" required></div>
-                <div class="form-group"><label>Ngày về:</label><input type="date" id="ngayVe"></div>
-                <div class="form-group"><label>Chủng loại:</label><input type="text" id="chungLoai"></div>
-                <div class="form-group"><label>Ghi chú:</label><textarea id="ghiChuVatTu" onkeydown="xuLyPhimEnter(event, 'ghiChuVatTu')"></textarea></div>
 
-                <button type="button" class="btn-submit" onclick="submitVatTu()" style="background: #0369a1;">Lưu Vật Tư</button>
+                <!-- THÔNG TIN CHUNG CHO CẢ ĐỢT NHẬP -->
+                <div class="vattu-grid-3" style="margin-bottom: 8px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Ngày yêu cầu:</label>
+                        <input type="date" id="ngayYeuCau" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Ngày về:</label>
+                        <input type="date" id="ngayVe">
+                    </div>
+                    <div class="form-group vt-col-name" style="margin-bottom: 0;">
+                        <label>Chủng loại (chung):</label>
+                        <input type="text" id="chungLoai" placeholder="VD: Vật tư thô, Điện nước...">
+                    </div>
+                </div>
+
+                <!-- DANH SÁCH CÁC DÒNG VẬT TƯ -->
+                <div id="vatTuItemsContainer"></div>
+
+                <button type="button" id="btnAddVatTuRow" class="btn-add-vt-row" onclick="themDongVatTu()">
+                    ➕ Thêm dòng vật tư khác cùng ngày
+                </button>
+
+                <button type="button" id="btnSubmitVatTu" class="btn-submit" onclick="submitVatTu()" style="background: #0369a1;">Lưu Tất Cả Vật Tư</button>
                 <button type="button" class="btn-cancel" id="cancelBtnVatTu" onclick="resetFormVatTu()">❌ Hủy</button>
             </form>
         </div>
@@ -584,6 +653,7 @@
     let cacheVatTu = [];
     let isEditingTienDo = false;
     let isEditingVatTu = false;
+    let vatTuRowCounter = 0;
 
     function showLoading(text = "Đang tải dữ liệu...") {
         document.getElementById('loadingText').innerText = text;
@@ -602,7 +672,7 @@
         document.getElementById('tenCongViec').value = "• ";
         document.getElementById('mayMoc').value = "• ";
         document.getElementById('ghiChuTienDo').value = "• ";
-        document.getElementById('ghiChuVatTu').value = "• ";
+        resetVatTuRows();
 
         setInterval(() => {
             const now = new Date();
@@ -1003,6 +1073,15 @@
         }
     }
 
+    function xuLyPhimEnterEl(event, el) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const pos = el.selectionStart;
+            el.value = el.value.substring(0, pos) + "\n• " + el.value.substring(pos);
+            el.selectionStart = el.selectionEnd = pos + 3;
+        }
+    }
+
     function tinhThuTuNgay() {
         const val = document.getElementById('ngayThang').value;
         if (!val) return;
@@ -1043,6 +1122,70 @@
         });
     }
 
+    function themDongVatTu(data = null) {
+        const container = document.getElementById('vatTuItemsContainer');
+        const rowId = ++vatTuRowCounter;
+        const div = document.createElement('div');
+        div.className = 'vattu-row-card';
+        div.dataset.rowId = rowId;
+
+        const ten = data ? (data.tenVatTu || '') : '';
+        const dvt = data ? (data.donVi || '') : '';
+        const sl = data ? (data.soLuong ?? '') : '';
+        const ghiChu = data ? (data.ghiChu || '• ') : '• ';
+
+        div.innerHTML = `
+            <div class="vattu-row-header">
+                <span class="vt-row-title">Vật tư #${container.children.length + 1}</span>
+                <button type="button" class="btn-remove-vt-row" onclick="xoaDongVatTu(this)" ${isEditingVatTu ? 'style="display:none;"' : ''}>🗑️ Xóa dòng</button>
+            </div>
+            <div class="vattu-grid-3">
+                <div class="form-group vt-col-name">
+                    <label>Tên vật tư:</label>
+                    <input type="text" class="vt-ten" value="${String(ten).replace(/"/g, '&quot;')}" placeholder="VD: Xi măng PC40" required>
+                </div>
+                <div class="form-group">
+                    <label>Đơn vị tính:</label>
+                    <input type="text" class="vt-dvt" value="${String(dvt).replace(/"/g, '&quot;')}" placeholder="VD: Bao, m3..." required>
+                </div>
+                <div class="form-group">
+                    <label>Số lượng:</label>
+                    <input type="number" step="any" class="vt-sl" value="${sl}" placeholder="0" required>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label>Ghi chú:</label>
+                <textarea class="vt-ghichu" style="color: #0284c7; font-weight: bold; line-height: 1.4; min-height: 46px;" onkeydown="xuLyPhimEnterEl(event, this)">${ghiChu}</textarea>
+            </div>
+        `;
+        container.appendChild(div);
+        capNhatSoThuTuDongVatTu();
+    }
+
+    function xoaDongVatTu(btn) {
+        const container = document.getElementById('vatTuItemsContainer');
+        if (container.children.length <= 1) {
+            alert("Cần ít nhất 1 dòng vật tư!");
+            return;
+        }
+        btn.closest('.vattu-row-card').remove();
+        capNhatSoThuTuDongVatTu();
+    }
+
+    function capNhatSoThuTuDongVatTu() {
+        const rows = document.querySelectorAll('#vatTuItemsContainer .vattu-row-card');
+        rows.forEach((row, i) => {
+            const title = row.querySelector('.vt-row-title');
+            if (title) title.innerText = `Vật tư #${i + 1}`;
+        });
+    }
+
+    function resetVatTuRows() {
+        const container = document.getElementById('vatTuItemsContainer');
+        container.innerHTML = '';
+        themDongVatTu();
+    }
+
     function renderVatTu() {
         const tbody = document.getElementById('inventoryTableBody');
         tbody.innerHTML = "";
@@ -1050,15 +1193,27 @@
             tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;">Chưa có dữ liệu vật tư.</td></tr>`;
             return;
         }
+
+        let prevDate = null;
+        let isAltGroup = false;
+
         cacheVatTu.forEach((row, idx) => {
             let stt = idx + 1;
+            const curDate = String(row.ngayYeuCau || '').trim();
+            const isNewDateGroup = (prevDate !== null && curDate !== prevDate);
+            if (isNewDateGroup) isAltGroup = !isAltGroup;
+            prevDate = curDate;
+
             let tr = document.createElement('tr');
+            if (isNewDateGroup) tr.classList.add('vt-date-group-start');
+            if (isAltGroup) tr.classList.add('vt-date-alt');
+
             tr.innerHTML = `
                 <td style="text-align:center; font-weight:bold;">${stt}</td>
                 <td><b>${row.tenVatTu || ''}</b></td>
                 <td style="text-align:center;">${row.donVi || ''}</td>
                 <td style="text-align:center; font-weight:bold; color:#0284c7;">${row.soLuong || 0}</td>
-                <td style="text-align:center;">${row.ngayYeuCau || ''}</td>
+                <td style="text-align:center; font-weight:${isNewDateGroup || idx === 0 ? 'bold' : 'normal'}; color:${isNewDateGroup || idx === 0 ? '#0369a1' : '#475569'};">${row.ngayYeuCau || ''}</td>
                 <td style="text-align:center;">${row.ngayVe || ''}</td>
                 <td>${row.chungLoai || ''}</td>
                 <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.ghiChu || ''}</div></td>
@@ -1089,22 +1244,91 @@
         sendPost(payload, isEditingTienDo ? "Đang cập nhật tiến độ..." : "Đang thêm công việc mới...");
     }
 
-    function submitVatTu() {
-        const payload = {
-            sheetType: "vattu",
-            action: isEditingVatTu ? "edit" : "add",
-            id: isEditingVatTu ? document.getElementById('editIdVatTu').value : "",
-            maDA: currentMaDA,
-            sheetId: currentSheetId,
-            tenVatTu: document.getElementById('tenVatTu').value,
-            donVi: document.getElementById('donVi').value,
-            soLuong: document.getElementById('soLuongVatTu').value,
-            ngayYeuCau: document.getElementById('ngayYeuCau').value,
-            ngayVe: document.getElementById('ngayVe').value,
-            chungLoai: document.getElementById('chungLoai').value,
-            ghiChu: document.getElementById('ghiChuVatTu').value
-        };
-        sendPost(payload, isEditingVatTu ? "Đang cập nhật vật tư..." : "Đang thêm vật tư mới...");
+    async function submitVatTu() {
+        const ngayYeuCau = document.getElementById('ngayYeuCau').value;
+        const ngayVe = document.getElementById('ngayVe').value;
+        const chungLoai = document.getElementById('chungLoai').value.trim();
+
+        if (!ngayYeuCau) {
+            alert("Vui lòng chọn Ngày yêu cầu!");
+            return;
+        }
+
+        const rowEls = document.querySelectorAll('#vatTuItemsContainer .vattu-row-card');
+        const items = [];
+
+        for (let i = 0; i < rowEls.length; i++) {
+            const r = rowEls[i];
+            const tenVatTu = r.querySelector('.vt-ten').value.trim();
+            const donVi = r.querySelector('.vt-dvt').value.trim();
+            const soLuong = r.querySelector('.vt-sl').value;
+            const ghiChu = r.querySelector('.vt-ghichu').value;
+
+            if (!tenVatTu || !donVi || soLuong === "") {
+                alert(`Vui lòng nhập đầy đủ Tên vật tư, ĐVT và Số lượng ở dòng Vật tư #${i + 1}!`);
+                return;
+            }
+            items.push({ tenVatTu, donVi, soLuong, ghiChu });
+        }
+
+        if (items.length === 0) return;
+
+        // Trường hợp sửa 1 dòng
+        if (isEditingVatTu) {
+            const item = items[0];
+            const payload = {
+                sheetType: "vattu",
+                action: "edit",
+                id: document.getElementById('editIdVatTu').value,
+                maDA: currentMaDA,
+                sheetId: currentSheetId,
+                tenVatTu: item.tenVatTu,
+                donVi: item.donVi,
+                soLuong: item.soLuong,
+                ngayYeuCau,
+                ngayVe,
+                chungLoai,
+                ghiChu: item.ghiChu
+            };
+            sendPost(payload, "Đang cập nhật vật tư...");
+            return;
+        }
+
+        // Trường hợp thêm nhiều dòng cùng ngày
+        const total = items.length;
+        try {
+            for (let i = 0; i < total; i++) {
+                showLoading(`Đang lưu vật tư ${i + 1}/${total}: ${items[i].tenVatTu}...`);
+                const payload = {
+                    sheetType: "vattu",
+                    action: "add",
+                    id: "",
+                    maDA: currentMaDA,
+                    sheetId: currentSheetId,
+                    tenVatTu: items[i].tenVatTu,
+                    donVi: items[i].donVi,
+                    soLuong: items[i].soLuong,
+                    ngayYeuCau,
+                    ngayVe,
+                    chungLoai,
+                    ghiChu: items[i].ghiChu
+                };
+                await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (i < total - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 450));
+                }
+            }
+            resetFormVatTu();
+            setTimeout(loadProjectData, 1200);
+        } catch (err) {
+            hideLoading();
+            alert("Lỗi kết nối khi lưu danh sách vật tư!");
+        }
     }
 
     function sendPost(payload, loadingMsg = "Đang lưu dữ liệu...") {
@@ -1142,17 +1366,20 @@
         const item = cacheVatTu[idx];
         isEditingVatTu = true;
         document.getElementById('editIdVatTu').value = item.id;
-        document.getElementById('tenVatTu').value = item.tenVatTu;
-        document.getElementById('donVi').value = item.donVi;
-        document.getElementById('soLuongVatTu').value = item.soLuong;
         document.getElementById('ngayYeuCau').value = item.ngayYeuCau;
         document.getElementById('ngayVe').value = item.ngayVe;
         document.getElementById('chungLoai').value = item.chungLoai;
-        document.getElementById('ghiChuVatTu').value = item.ghiChu;
+
+        const container = document.getElementById('vatTuItemsContainer');
+        container.innerHTML = '';
+        themDongVatTu(item);
+
+        document.getElementById('btnAddVatTuRow').style.display = 'none';
+        document.getElementById('btnSubmitVatTu').innerText = "Lưu Cập Nhật Vật Tư";
         document.getElementById('formTitleVatTu').innerText = "✏️ Cập Nhật Vật Tư";
         document.getElementById('editBannerVatTu').style.display = 'block';
         document.getElementById('cancelBtnVatTu').style.display = 'block';
-        document.getElementById('formSectionVatTu').scrollIntoView({behavior:'smooth'});
+        document.getElementById('formSectionVatTu').scrollIntoView({ behavior: 'smooth' });
     }
 
     function deleteRow(type, id) {
@@ -1184,7 +1411,9 @@
         isEditingVatTu = false;
         document.getElementById('formVatTu').reset();
         document.getElementById('ngayYeuCau').valueAsDate = new Date();
-        document.getElementById('ghiChuVatTu').value = "• ";
+        resetVatTuRows();
+        document.getElementById('btnAddVatTuRow').style.display = 'block';
+        document.getElementById('btnSubmitVatTu').innerText = "Lưu Tất Cả Vật Tư";
         document.getElementById('formTitleVatTu').innerText = "➕ Thêm Vật Tư Mới";
         document.getElementById('editBannerVatTu').style.display = 'none';
         document.getElementById('cancelBtnVatTu').style.display = 'none';
