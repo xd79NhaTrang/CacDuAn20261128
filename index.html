@@ -611,13 +611,14 @@
                             <th style="width: 60px; text-align: center;">SL</th>
                             <th style="width: 80px; text-align: center;">Yêu cầu</th>
                             <th style="width: 80px; text-align: center;">Về</th>
+                            <th style="width: 60px; text-align: center;">Thứ</th>
                             <th style="width: 90px;">Chủng loại</th>
                             <th>Ghi chú</th>
                             <th style="width: 60px; text-align: center;" class="col-action no-print">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody id="inventoryTableBody">
-                        <tr><td colspan="10" style="text-align: center;">Đang chờ tải...</td></tr>
+                        <tr><td colspan="11" style="text-align: center;">Đang chờ tải...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -648,7 +649,7 @@
                             <th>Tên công việc / Trạng thái</th>
                             <th style="width: 45px; text-align: center;">Nhân sự</th>
                             <th>Máy móc</th>
-                            <th style="width: 45px; text-align: center;">Ngày</th>
+                            <th style="width: 55px; text-align: center;">Số ngày</th>
                             <th>Ghi chú</th>
                             <th style="width: 60px; text-align: center;" class="col-action no-print">Thao tác</th>
                         </tr>
@@ -1194,12 +1195,28 @@
         }
     }
 
+    function layThuTuChuoiNgay(dateStr) {
+        if (!dateStr) return "";
+        const s = String(dateStr).trim();
+        let d = null;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+            const [y, m, day] = s.split('-').map(Number);
+            d = new Date(y, m - 1, day);
+        } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
+            const [day, m, y] = s.split('/').map(Number);
+            d = new Date(y, m - 1, day);
+        } else {
+            d = new Date(s);
+        }
+        if (!d || isNaN(d.getTime())) return "";
+        const days = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+        return days[d.getDay()];
+    }
+
     function tinhThuTuNgay() {
         const val = document.getElementById('ngayThang').value;
         if (!val) return;
-        const d = new Date(val);
-        const days = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
-        document.getElementById('thuTrongTuần').value = days[d.getDay()];
+        document.getElementById('thuTrongTuần').value = layThuTuChuoiNgay(val);
     }
 
     function renderTienDo() {
@@ -1419,7 +1436,7 @@
         if (checkAllEl) checkAllEl.checked = false;
 
         if (cacheVatTu.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;">Chưa có dữ liệu vật tư.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;">Chưa có dữ liệu vật tư.</td></tr>`;
             capNhatNutXoaNhieu();
             return;
         }
@@ -1461,6 +1478,8 @@
                 displayStt = String(mainStt);
             }
 
+            const thuVatTu = layThuTuChuoiNgay(curDateGroup);
+
             let tr = document.createElement('tr');
             if (isNewDateGroup) tr.classList.add('vt-date-group-start');
             if (isAltGroup) tr.classList.add('vt-date-alt');
@@ -1476,6 +1495,7 @@
                 <td style="text-align:center; font-weight:bold; color:#0284c7;">${row.soLuong || 0}</td>
                 <td style="text-align:center;">${row.ngayYeuCau || ''}</td>
                 <td style="text-align:center; font-weight:${curNgayVe !== '' ? 'bold' : 'normal'}; color:${curNgayVe !== '' ? '#0369a1' : '#475569'};">${row.ngayVe || ''}</td>
+                <td style="text-align:center; font-weight:bold; color:#0284c7; white-space:nowrap;">${thuVatTu}</td>
                 <td>${row.chungLoai || ''}</td>
                 <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.ghiChu || ''}</div></td>
                 <td style="text-align:center; display:${actionDisplay};" class="col-action no-print">
