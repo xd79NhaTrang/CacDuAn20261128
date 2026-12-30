@@ -610,7 +610,6 @@
                             <th style="width: 50px; text-align: center;">ĐVT</th>
                             <th style="width: 60px; text-align: center;">SL</th>
                             <th style="width: 80px; text-align: center;">Yêu cầu</th>
-                            <th style="width: 80px; text-align: center;">Về</th>
                             <th style="width: 60px; text-align: center;">Thứ</th>
                             <th style="width: 90px;">Chủng loại</th>
                             <th>Ghi chú</th>
@@ -618,7 +617,7 @@
                         </tr>
                     </thead>
                     <tbody id="inventoryTableBody">
-                        <tr><td colspan="11" style="text-align: center;">Đang chờ tải...</td></tr>
+                        <tr><td colspan="10" style="text-align: center;">Đang chờ tải...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1436,7 +1435,7 @@
         if (checkAllEl) checkAllEl.checked = false;
 
         if (cacheVatTu.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;">Chưa có dữ liệu vật tư.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;">Chưa có dữ liệu vật tư.</td></tr>`;
             capNhatNutXoaNhieu();
             return;
         }
@@ -1494,7 +1493,6 @@
                 <td style="text-align:center;">${row.donVi || ''}</td>
                 <td style="text-align:center; font-weight:bold; color:#0284c7;">${row.soLuong || 0}</td>
                 <td style="text-align:center;">${row.ngayYeuCau || ''}</td>
-                <td style="text-align:center; font-weight:${curNgayVe !== '' ? 'bold' : 'normal'}; color:${curNgayVe !== '' ? '#0369a1' : '#475569'};">${row.ngayVe || ''}</td>
                 <td style="text-align:center; font-weight:bold; color:#0284c7; white-space:nowrap;">${thuVatTu}</td>
                 <td>${row.chungLoai || ''}</td>
                 <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.ghiChu || ''}</div></td>
