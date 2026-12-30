@@ -1301,19 +1301,19 @@
             return;
         }
 
-        // Bước 1: Đếm số lượng vật tư theo từng "Ngày về" để biết ngày nào có >= 2 món
-        const countByNgayVe = {};
+        // Bước 1: Đếm số lượng vật tư theo từng ngày (ưu tiên Ngày về, không có thì lấy Ngày yêu cầu)
+        const countByDate = {};
         cacheVatTu.forEach(row => {
-            const nv = String(row.ngayVe || '').trim();
-            if (nv !== '') {
-                countByNgayVe[nv] = (countByNgayVe[nv] || 0) + 1;
+            const dateKey = String(row.ngayVe || '').trim() || String(row.ngayYeuCau || '').trim();
+            if (dateKey !== '') {
+                countByDate[dateKey] = (countByDate[dateKey] || 0) + 1;
             }
         });
 
-        // Bước 2: Gán số thứ tự (trùng ngày về -> 9.1, 9.2...; lẻ 1 món -> số nguyên 9)
+        // Bước 2: Gán số thứ tự (trùng ngày -> 9.1, 9.2, 9.3...; lẻ 1 món -> số nguyên 9)
         let mainStt = 0;
         const assignedGroupStt = {};
-        const subIndexByNgayVe = {};
+        const subIndexByDate = {};
         let prevDate = null;
         let isAltGroup = false;
 
@@ -1325,14 +1325,14 @@
             prevDate = curDateGroup;
 
             let displayStt = "";
-            if (curNgayVe !== '' && countByNgayVe[curNgayVe] > 1) {
-                if (!assignedGroupStt[curNgayVe]) {
+            if (curDateGroup !== '' && countByDate[curDateGroup] > 1) {
+                if (!assignedGroupStt[curDateGroup]) {
                     mainStt++;
-                    assignedGroupStt[curNgayVe] = mainStt;
-                    subIndexByNgayVe[curNgayVe] = 0;
+                    assignedGroupStt[curDateGroup] = mainStt;
+                    subIndexByDate[curDateGroup] = 0;
                 }
-                subIndexByNgayVe[curNgayVe]++;
-                displayStt = `${assignedGroupStt[curNgayVe]}.${subIndexByNgayVe[curNgayVe]}`;
+                subIndexByDate[curDateGroup]++;
+                displayStt = `${assignedGroupStt[curDateGroup]}.${subIndexByDate[curDateGroup]}`;
             } else {
                 mainStt++;
                 displayStt = String(mainStt);
