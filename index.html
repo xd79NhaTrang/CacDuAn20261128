@@ -633,7 +633,7 @@
                 <table>
                     <thead>
                         <tr>
-                            <th style="width: 35px; text-align: center;">STT</th>
+                            <th style="width: 40px; text-align: center;">STT</th>
                             <th style="width: 45px; text-align: center;">Nhóm</th>
                             <th style="width: 75px; text-align: center;">Ngày</th>
                             <th style="width: 55px; text-align: center;">Thứ</th>
@@ -1200,24 +1200,63 @@
             tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;">Chưa có dữ liệu.</td></tr>`;
             return;
         }
+
+        // Bước 1: Đếm số lượng công việc theo từng ngày
+        const countByDate = {};
+        cacheTienDo.forEach(row => {
+            const dateKey = String(row.ngayThang || '').trim();
+            if (dateKey !== '') {
+                countByDate[dateKey] = (countByDate[dateKey] || 0) + 1;
+            }
+        });
+
+        // Bước 2: Gán số thứ tự (trùng ngày -> 9.1, 9.2, 9.3...; lẻ 1 việc -> số nguyên 9)
+        let mainStt = 0;
+        const assignedGroupStt = {};
+        const subIndexByDate = {};
+        let prevDate = null;
+        let isAltGroup = false;
+
         cacheTienDo.forEach((row, idx) => {
-            let stt = idx + 1;
+            const curDate = String(row.ngayThang || '').trim();
+            const isNewDateGroup = (prevDate !== null && curDate !== prevDate);
+            if (isNewDateGroup) isAltGroup = !isAltGroup;
+            prevDate = curDate;
+
+            let displayStt = "";
+            if (curDate !== '' && countByDate[curDate] > 1) {
+                if (!assignedGroupStt[curDate]) {
+                    mainStt++;
+                    assignedGroupStt[curDate] = mainStt;
+                    subIndexByDate[curDate] = 0;
+                }
+                subIndexByDate[curDate]++;
+                displayStt = `${assignedGroupStt[curDate]}.${subIndexByDate[curDate]}`;
+            } else {
+                mainStt++;
+                displayStt = String(mainStt);
+            }
+
             let cvHtml = String(row.tenCongViec).toUpperCase().includes("NGHỈ") ? 
                 `<span class="badge-nghi">🛑 ${row.tenCongViec}</span>` : 
                 `<div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.tenCongViec || ''}</div>`;
 
             let tr = document.createElement('tr');
+            if (isNewDateGroup) tr.classList.add('vt-date-group-start');
+            if (isAltGroup) tr.classList.add('vt-date-alt');
+
+            const actionDisplay = currentMode === 'edit' ? 'table-cell' : 'none';
             tr.innerHTML = `
-                <td style="text-align:center; font-weight:bold;">${stt}</td>
+                <td style="text-align:center; font-weight:bold; color:${displayStt.includes('.') ? '#0369a1' : '#333'};">${displayStt}</td>
                 <td><div class="group-cell">${row.nhomCongViec || ''}</div></td>
-                <td style="text-align:center;">${row.ngayThang || ''}</td>
+                <td style="text-align:center; font-weight:${displayStt.includes('.') ? 'bold' : 'normal'};">${row.ngayThang || ''}</td>
                 <td style="text-align:center; font-weight:bold; color: #0284c7;">${row.thu || ''}</td>
                 <td>${cvHtml}</td>
                 <td style="text-align:center; font-weight: bold;">${row.soNguoiLam || ''}</td>
                 <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.mayMoc || ''}</div></td>
                 <td style="text-align:center; font-weight: bold;">${row.soNgay || ''}</td>
                 <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.ghiChu || ''}</div></td>
-                <td style="text-align:center;" class="col-action no-print">
+                <td style="text-align:center; display:${actionDisplay};" class="col-action no-print">
                     ${currentMode === 'edit' ? `<button onclick="editTienDo(${idx})" style="background:#f59e0b; color:#fff; font-size:11px; margin-bottom:2px;">✏️ Sửa</button><br><button onclick="deleteRow('tiendo', '${row.id}')" style="background:#dc3545; color:#fff; font-size:11px;">🗑️ Xóa</button>` : ''}
                 </td>
             `;
