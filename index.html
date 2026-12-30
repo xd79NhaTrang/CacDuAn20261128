@@ -48,7 +48,7 @@
         }
         .btn-about:hover { background: #475569; }
 
-        /* --- NÚT XUẤT PDF --- */
+        /* --- NÚT XUẤT PDF & XÓA NHIỀU --- */
         .section-header-bar {
             display: flex;
             justify-content: space-between;
@@ -72,6 +72,32 @@
             box-shadow: 0 2px 4px rgba(220,38,38,0.2);
         }
         .btn-export-pdf:hover { background: #b91c1c; }
+
+        .btn-del-selected {
+            background: #dc2626;
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 4px rgba(220,38,38,0.2);
+        }
+        .btn-del-selected:hover { background: #b91c1c; }
+        .vt-check {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #dc2626;
+            margin: 0;
+        }
+        tr.vt-row-selected td {
+            background-color: #fee2e2 !important;
+        }
 
         /* --- HIỆU ỨNG VÒNG XOAY CHỜ (SPINNER) --- */
         #loadingOverlay {
@@ -565,12 +591,20 @@
         <div class="section-box" id="inventorySection">
             <div class="section-header-bar">
                 <h3 style="margin: 0; color: #0369a1; font-size: 14px;">📦 Bảng Vật Tư</h3>
-                <button type="button" class="btn-export-pdf no-print" onclick="xuatPDF('vattu')">🖨️ Xuất PDF Vật Tư</button>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;" class="no-print">
+                    <button type="button" id="btnDelSelectedVatTu" class="btn-del-selected" onclick="xoaNhieuVatTu()">
+                        🗑️ Xóa đã chọn (<span id="countSelectedVatTu">0</span>)
+                    </button>
+                    <button type="button" class="btn-export-pdf" onclick="xuatPDF('vattu')">🖨️ Xuất PDF Vật Tư</button>
+                </div>
             </div>
             <div class="table-scroll-wrap">
                 <table>
                     <thead>
                         <tr>
+                            <th style="width: 32px; text-align: center;" class="col-action no-print">
+                                <input type="checkbox" id="checkAllVatTu" class="vt-check" title="Chọn tất cả" onchange="chonTatCaVatTu(this)">
+                            </th>
                             <th style="width: 40px; text-align: center;">STT</th>
                             <th>Tên vật tư</th>
                             <th style="width: 50px; text-align: center;">ĐVT</th>
@@ -583,7 +617,7 @@
                         </tr>
                     </thead>
                     <tbody id="inventoryTableBody">
-                        <tr><td colspan="9" style="text-align: center;">Đang chờ tải...</td></tr>
+                        <tr><td colspan="10" style="text-align: center;">Đang chờ tải...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1076,6 +1110,7 @@
             document.getElementById('formSectionTienDo').style.display = 'none';
             document.getElementById('formSectionVatTu').style.display = 'none';
             document.getElementById('sheetLinkBtn').style.display = 'none';
+            document.getElementById('btnDelSelectedVatTu').style.display = 'none';
             actionHeaders.forEach(el => el.style.display = 'none');
         } else {
             document.getElementById('formSectionTienDo').style.display = 'block';
@@ -1257,8 +1292,12 @@
     function renderVatTu() {
         const tbody = document.getElementById('inventoryTableBody');
         tbody.innerHTML = "";
+        const checkAllEl = document.getElementById('checkAllVatTu');
+        if (checkAllEl) checkAllEl.checked = false;
+
         if (cacheVatTu.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;">Chưa có dữ liệu vật tư.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;">Chưa có dữ liệu vật tư.</td></tr>`;
+            capNhatNutXoaNhieu();
             return;
         }
 
@@ -1303,7 +1342,11 @@
             if (isNewDateGroup) tr.classList.add('vt-date-group-start');
             if (isAltGroup) tr.classList.add('vt-date-alt');
 
+            const actionDisplay = currentMode === 'edit' ? 'table-cell' : 'none';
             tr.innerHTML = `
+                <td style="text-align:center; display:${actionDisplay};" class="col-action no-print">
+                    <input type="checkbox" class="vt-check vt-row-check" value="${row.id}" onchange="doiTrangThaiChonVatTu(this)">
+                </td>
                 <td style="text-align:center; font-weight:bold; color:${displayStt.includes('.') ? '#0369a1' : '#333'};">${displayStt}</td>
                 <td><b>${row.tenVatTu || ''}</b></td>
                 <td style="text-align:center;">${row.donVi || ''}</td>
@@ -1312,12 +1355,80 @@
                 <td style="text-align:center; font-weight:${curNgayVe !== '' ? 'bold' : 'normal'}; color:${curNgayVe !== '' ? '#0369a1' : '#475569'};">${row.ngayVe || ''}</td>
                 <td>${row.chungLoai || ''}</td>
                 <td><div style="white-space: pre-line; color: #0284c7; font-weight: bold;">${row.ghiChu || ''}</div></td>
-                <td style="text-align:center;" class="col-action no-print">
+                <td style="text-align:center; display:${actionDisplay};" class="col-action no-print">
                     ${currentMode === 'edit' ? `<button onclick="editVatTu(${idx})" style="background:#f59e0b; color:#fff; font-size:11px; margin-bottom:2px;">✏️ Sửa</button><br><button onclick="deleteRow('vattu', '${row.id}')" style="background:#dc3545; color:#fff; font-size:11px;">🗑️ Xóa</button>` : ''}
                 </td>
             `;
             tbody.appendChild(tr);
         });
+
+        capNhatNutXoaNhieu();
+    }
+
+    function chonTatCaVatTu(master) {
+        const checkboxes = document.querySelectorAll('.vt-row-check');
+        checkboxes.forEach(cb => {
+            cb.checked = master.checked;
+            cb.closest('tr').classList.toggle('vt-row-selected', master.checked);
+        });
+        capNhatNutXoaNhieu();
+    }
+
+    function doiTrangThaiChonVatTu(cb) {
+        cb.closest('tr').classList.toggle('vt-row-selected', cb.checked);
+        const all = document.querySelectorAll('.vt-row-check');
+        const checked = document.querySelectorAll('.vt-row-check:checked');
+        const checkAllEl = document.getElementById('checkAllVatTu');
+        if (checkAllEl) {
+            checkAllEl.checked = (all.length > 0 && all.length === checked.length);
+        }
+        capNhatNutXoaNhieu();
+    }
+
+    function capNhatNutXoaNhieu() {
+        const count = document.querySelectorAll('.vt-row-check:checked').length;
+        const btn = document.getElementById('btnDelSelectedVatTu');
+        const countEl = document.getElementById('countSelectedVatTu');
+        if (countEl) countEl.innerText = count;
+        if (btn) {
+            btn.style.display = (currentMode === 'edit' && count > 0) ? 'inline-flex' : 'none';
+        }
+    }
+
+    async function xoaNhieuVatTu() {
+        const checked = Array.from(document.querySelectorAll('.vt-row-check:checked'));
+        if (checked.length === 0) return;
+
+        if (!confirm(`Bạn có chắc chắn muốn XÓA ${checked.length} dòng vật tư đã chọn?`)) {
+            return;
+        }
+
+        const total = checked.length;
+        try {
+            for (let i = 0; i < total; i++) {
+                const id = checked[i].value;
+                showLoading(`Đang xóa vật tư ${i + 1}/${total}...`);
+                await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sheetType: 'vattu',
+                        action: 'delete',
+                        id: id,
+                        maDA: currentMaDA,
+                        sheetId: currentSheetId
+                    })
+                });
+                if (i < total - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 450));
+                }
+            }
+            setTimeout(loadProjectData, 1200);
+        } catch (err) {
+            hideLoading();
+            alert("Lỗi kết nối khi xóa nhiều vật tư!");
+        }
     }
 
     function submitTienDo() {
