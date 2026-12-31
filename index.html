@@ -720,7 +720,8 @@
 </div>
 
 <div class="footer-phone">
-    <button type="button" class="btn-new-proj-footer no-print" onclick="yeuCauMatKhau('createProject')">➕ Tạo Dự Án Mới</button>
+    <button type="button" id="btnToggleAdmin" class="btn-about no-print" style="background: #334155;" onclick="toggleAdminMode()">🔐 Chế độ Quản trị</button>
+    <button type="button" id="btnNewProjFooter" class="btn-new-proj-footer no-print" style="display: none;" onclick="yeuCauMatKhau('createProject')">➕ Tạo Dự Án Mới</button>
     <button type="button" class="btn-about no-print" onclick="moAboutModal()">ℹ️ About</button>
     <button type="button" class="btn-zalo-kb no-print" onclick="moZaloModal()">💬 KB Zalo</button>
     <button type="button" class="btn-guide-edit no-print" onclick="moHuongDanEdit()">📖 Hướng dẫn edit</button>
@@ -746,6 +747,35 @@
     let isEditingTienDo = false;
     let isEditingVatTu = false;
     let vatTuRowCounter = 0;
+
+    // --- CHẾ ĐỘ QUẢN TRỊ (ADMIN) ---
+    let isAdminMode = false;
+    let currentAdminPass = "";
+
+    function toggleAdminMode() {
+        if (isAdminMode) {
+            isAdminMode = false;
+            currentAdminPass = "";
+            capNhatGiaoDienAdmin();
+            if (!currentMaDA) renderDanhSachDuAn();
+            return;
+        }
+        yeuCauMatKhau('adminMode');
+    }
+
+    function capNhatGiaoDienAdmin() {
+        const btn = document.getElementById('btnToggleAdmin');
+        const btnNew = document.getElementById('btnNewProjFooter');
+        if (isAdminMode) {
+            btn.innerText = "🔓 Thoát Quản trị";
+            btn.style.background = "#dc2626";
+            btnNew.style.display = "inline-block";
+        } else {
+            btn.innerText = "🔐 Chế độ Quản trị";
+            btn.style.background = "#334155";
+            btnNew.style.display = "none";
+        }
+    }
 
     function showLoading(text = "Đang tải dữ liệu...") {
         document.getElementById('loadingText').innerText = text;
@@ -838,6 +868,44 @@
     function moAboutModal() { document.getElementById('aboutModal').style.display = 'flex'; }
     function dongAboutModal() { document.getElementById('aboutModal').style.display = 'none'; }
 
+    function renderDanhSachDuAn() {
+        const container = document.getElementById('projectListContainer');
+        container.innerHTML = "";
+        if (cacheProjects.length === 0) {
+            container.innerHTML = `<div>Chưa có dự án nào. Bấm "🔐 Chế độ Quản trị" để tạo dự án mới.</div>`;
+            return;
+        }
+        cacheProjects.forEach((p, idx) => {
+            const isCaNhan = p.loaiDA === "canhan";
+            const badgeHtml = isCaNhan
+                ? `<span class="badge-canhan">🔒 Cá nhân</span>`
+                : `<span class="badge-chung">🌐 Chung</span>`;
+            const safeTen = String(p.tenDA || "").replace(/'/g, "\\'");
+            const safeMK = String(p.matKhau || "219168").replace(/'/g, "\\'");
+
+            const adminButtonsHtml = isAdminMode ? `
+                <button class="btn-edit-proj" title="Sửa dự án" onclick="yeuCauSuaDuAn(${idx})">✏️</button>
+                <button class="btn-del-proj" title="Xóa dự án" onclick="xoaDuAn('${p.maDA}', '${safeTen}', '${safeMK}')">🗑️</button>
+            ` : '';
+
+            const card = document.createElement('div');
+            card.className = 'project-card';
+            card.innerHTML = `
+                <div class="project-card-title">🏗️ ${p.tenDA}</div>
+                <div class="project-meta-row">
+                    <span>Mã: <b>${p.maDA}</b></span>
+                    ${badgeHtml}
+                </div>
+                <div class="project-card-actions">
+                    <button class="btn-open-proj" onclick="moDuAn('${p.maDA}')">Mở dự án ➔</button>
+                    <button class="btn-copy-link" onclick="copyLinkDuAn('${p.maDA}')">📋 Link</button>
+                    ${adminButtonsHtml}
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
     function taiMenuDuAn() {
         document.getElementById('projectTitle').innerText = "DANH SÁCH DỰ ÁN";
         document.title = "Danh Sách Dự Án";
@@ -852,37 +920,7 @@
         .then(res => {
             hideLoading();
             cacheProjects = res.projects || [];
-            const container = document.getElementById('projectListContainer');
-            container.innerHTML = "";
-            if (cacheProjects.length === 0) {
-                container.innerHTML = `<div>Chưa có dự án nào. Bấm "➕ Tạo Dự Án Mới" ở góc dưới để bắt đầu.</div>`;
-                return;
-            }
-            cacheProjects.forEach((p, idx) => {
-                const isCaNhan = p.loaiDA === "canhan";
-                const badgeHtml = isCaNhan
-                    ? `<span class="badge-canhan">🔒 Cá nhân</span>`
-                    : `<span class="badge-chung">🌐 Chung</span>`;
-                const safeTen = String(p.tenDA || "").replace(/'/g, "\\'");
-                const safeMK = String(p.matKhau || "219168").replace(/'/g, "\\'");
-
-                const card = document.createElement('div');
-                card.className = 'project-card';
-                card.innerHTML = `
-                    <div class="project-card-title">🏗️ ${p.tenDA}</div>
-                    <div class="project-meta-row">
-                        <span>Mã: <b>${p.maDA}</b></span>
-                        ${badgeHtml}
-                    </div>
-                    <div class="project-card-actions">
-                        <button class="btn-open-proj" onclick="moDuAn('${p.maDA}')">Mở dự án ➔</button>
-                        <button class="btn-copy-link" onclick="copyLinkDuAn('${p.maDA}')">📋 Link</button>
-                        <button class="btn-edit-proj" title="Sửa dự án" onclick="yeuCauSuaDuAn(${idx})">✏️</button>
-                        <button class="btn-del-proj" title="Xóa dự án" onclick="xoaDuAn('${p.maDA}', '${safeTen}', '${safeMK}')">🗑️</button>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
+            renderDanhSachDuAn();
         }).catch(err => {
             hideLoading();
             document.getElementById('projectListContainer').innerHTML = `<div style="color:red;">Lỗi tải danh sách dự án! Kiểm tra lại quyền triển khai Apps Script.</div>`;
@@ -951,6 +989,7 @@
 
         const payload = {
             action: isEditingProject ? "editProject" : "createProject",
+            adminPass: currentAdminPass,
             loaiDA: loaiDA,
             maDA: maDA,
             tenDA: tenDA,
@@ -990,7 +1029,7 @@
         const requiredPass = matKhauDuAn || MASTER_ADMIN_PASS;
         const nhapMK = prompt("Nhập mật khẩu để xác nhận XÓA dự án:");
         if (nhapMK === null) return;
-        if (nhapMK.trim() !== requiredPass) {
+        if (nhapMK.trim() !== requiredPass && nhapMK.trim() !== MASTER_ADMIN_PASS) {
             alert("❌ Mật khẩu không đúng! Đã hủy thao tác xóa.");
             return;
         }
@@ -1000,7 +1039,11 @@
             method: 'POST',
             mode: 'no-cors',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ action: "deleteProject", maDA: maDA })
+            body: JSON.stringify({
+                action: "deleteProject",
+                maDA: maDA,
+                adminPass: currentAdminPass || nhapMK.trim()
+            })
         }).then(() => {
             setTimeout(taiMenuDuAn, 1800);
         }).catch(() => {
@@ -1135,6 +1178,7 @@
         pendingMode = targetMode || 'edit';
         let titleText = "🔐 Nhập Mật Khẩu Chỉnh Sửa";
         if (pendingMode === 'view') titleText = "🔐 Nhập Mật Khẩu Xem Dự Án";
+        else if (pendingMode === 'adminMode') titleText = "🔐 Nhập Mật Khẩu Quản Trị";
         else if (pendingMode === 'createProject') titleText = "🔐 Nhập Mật Khẩu Tạo Dự Án";
         else if (pendingMode === 'editProject') titleText = "🔐 Nhập Mật Khẩu Sửa Dự Án";
 
@@ -1147,8 +1191,21 @@
     function dongModal() { document.getElementById('authModal').style.display = 'none'; }
     function kiemTraMatKhau() {
         const inputVal = document.getElementById('passwordInput').value;
+        if (pendingMode === 'adminMode') {
+            if (inputVal === MASTER_ADMIN_PASS) {
+                isAdminMode = true;
+                currentAdminPass = inputVal;
+                dongModal();
+                capNhatGiaoDienAdmin();
+                if (!currentMaDA) renderDanhSachDuAn();
+            } else {
+                document.getElementById('authError').style.display = 'block';
+            }
+            return;
+        }
         if (pendingMode === 'createProject') {
             if (inputVal === MASTER_ADMIN_PASS) {
+                currentAdminPass = inputVal;
                 dongModal();
                 moModalTaoDuAn();
             } else {
@@ -1160,6 +1217,7 @@
             const proj = cacheProjects[editingProjectIndex];
             const requiredPass = (proj && proj.matKhau) ? String(proj.matKhau).trim() : MASTER_ADMIN_PASS;
             if (inputVal === requiredPass || inputVal === MASTER_ADMIN_PASS) {
+                currentAdminPass = inputVal;
                 dongModal();
                 moModalSuaDuAn(editingProjectIndex);
             } else {
@@ -1230,7 +1288,6 @@
             return;
         }
 
-        // Bước 1: Đếm số lượng công việc theo từng ngày
         const countByDate = {};
         cacheTienDo.forEach(row => {
             const dateKey = String(row.ngayThang || '').trim();
@@ -1239,7 +1296,6 @@
             }
         });
 
-        // Bước 2: Gán số thứ tự (trùng ngày -> 9.1, 9.2, 9.3...; lẻ 1 việc -> số nguyên 9)
         let mainStt = 0;
         const assignedGroupStt = {};
         const subIndexByDate = {};
@@ -1440,7 +1496,6 @@
             return;
         }
 
-        // Bước 1: Đếm số lượng vật tư theo từng ngày (ưu tiên Ngày về, không có thì lấy Ngày yêu cầu)
         const countByDate = {};
         cacheVatTu.forEach(row => {
             const dateKey = String(row.ngayVe || '').trim() || String(row.ngayYeuCau || '').trim();
@@ -1449,7 +1504,6 @@
             }
         });
 
-        // Bước 2: Gán số thứ tự (trùng ngày -> 9.1, 9.2, 9.3...; lẻ 1 món -> số nguyên 9)
         let mainStt = 0;
         const assignedGroupStt = {};
         const subIndexByDate = {};
@@ -1620,7 +1674,6 @@
 
         if (items.length === 0) return;
 
-        // Trường hợp sửa 1 dòng
         if (isEditingVatTu) {
             const item = items[0];
             const payload = {
@@ -1641,7 +1694,6 @@
             return;
         }
 
-        // Trường hợp thêm nhiều dòng cùng ngày
         const total = items.length;
         try {
             for (let i = 0; i < total; i++) {
