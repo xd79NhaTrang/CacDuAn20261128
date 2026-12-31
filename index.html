@@ -408,8 +408,8 @@
                 <input type="text" id="newLinkCAD" placeholder="https://drive.google.com/...">
             </div>
             <div class="form-group">
-                <label>Mật khẩu bảo vệ:</label>
-                <input type="text" id="newMatKhau" value="219168" placeholder="Nhập mật khẩu...">
+                <label id="labelNewMatKhau">Mật khẩu bảo vệ:</label>
+                <input type="text" id="newMatKhau" placeholder="Nhập mật khẩu...">
             </div>
             <div style="display: flex; gap: 10px; margin-top: 12px;">
                 <button type="button" id="btnConfirmCreateProj" onclick="submitTaoHoacSuaDuAn()">Tạo Ngay</button>
@@ -731,11 +731,9 @@
 <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyt0RyLDCGa7gFyO0qt18WFTe5UjQ25g3tIfTN6PRviSSUz1xJhshGZhrd0uyeSSRqdeg/exec";
     const ZALO_PHONE = "0948017180";
-    const MASTER_ADMIN_PASS = "219168";
 
     let currentMaDA = "";
     let currentSheetId = "";
-    let currentMatKhau = "219168";
     let currentLoaiDA = "chung";
     let currentMode = "";
     let pendingMode = "edit";
@@ -748,9 +746,10 @@
     let isEditingVatTu = false;
     let vatTuRowCounter = 0;
 
-    // --- CHẾ ĐỘ QUẢN TRỊ (ADMIN) ---
+    // --- TRẠNG THÁI XÁC THỰC (KHÔNG LƯU MẬT KHẨU CỨNG TRONG CODE) ---
     let isAdminMode = false;
     let currentAdminPass = "";
+    let currentEditPass = "";
 
     function toggleAdminMode() {
         if (isAdminMode) {
@@ -881,11 +880,10 @@
                 ? `<span class="badge-canhan">🔒 Cá nhân</span>`
                 : `<span class="badge-chung">🌐 Chung</span>`;
             const safeTen = String(p.tenDA || "").replace(/'/g, "\\'");
-            const safeMK = String(p.matKhau || "219168").replace(/'/g, "\\'");
 
             const adminButtonsHtml = isAdminMode ? `
                 <button class="btn-edit-proj" title="Sửa dự án" onclick="yeuCauSuaDuAn(${idx})">✏️</button>
-                <button class="btn-del-proj" title="Xóa dự án" onclick="xoaDuAn('${p.maDA}', '${safeTen}', '${safeMK}')">🗑️</button>
+                <button class="btn-del-proj" title="Xóa dự án" onclick="xoaDuAn('${p.maDA}', '${safeTen}')">🗑️</button>
             ` : '';
 
             const card = document.createElement('div');
@@ -944,7 +942,9 @@
         document.getElementById('newLinkAnh').value = "";
         document.getElementById('newLinkPDF').value = "";
         document.getElementById('newLinkCAD').value = "";
-        document.getElementById('newMatKhau').value = "219168";
+        document.getElementById('labelNewMatKhau').innerText = "Mật khẩu bảo vệ:";
+        document.getElementById('newMatKhau').placeholder = "Nhập mật khẩu cho dự án...";
+        document.getElementById('newMatKhau').value = "";
         document.getElementById('createProjModal').style.display = 'flex';
     }
 
@@ -962,7 +962,9 @@
         document.getElementById('newLinkAnh').value = p.linkAnh || "";
         document.getElementById('newLinkPDF').value = p.linkPDF || "";
         document.getElementById('newLinkCAD').value = p.linkCAD || "";
-        document.getElementById('newMatKhau').value = p.matKhau || "219168";
+        document.getElementById('labelNewMatKhau').innerText = "Mật khẩu mới (để trống nếu giữ nguyên):";
+        document.getElementById('newMatKhau').placeholder = "Để trống = giữ mật khẩu cũ";
+        document.getElementById('newMatKhau').value = "";
         document.getElementById('createProjModal').style.display = 'flex';
     }
 
@@ -974,11 +976,15 @@
         const maDA = document.getElementById('newMaDA').value.trim().replace(/\s+/g, '');
         const tenDA = document.getElementById('newTenDA').value.trim();
         const loaiDA = document.getElementById('newLoaiDA').value;
-        const matKhau = document.getElementById('newMatKhau').value.trim() || "219168";
+        const matKhau = document.getElementById('newMatKhau').value.trim();
         const linkTong = document.getElementById('newLinkTong').value.trim();
 
         if (!maDA || !tenDA) {
             alert("Vui lòng nhập Mã dự án và Tên dự án!");
+            return;
+        }
+        if (!isEditingProject && !matKhau) {
+            alert("Vui lòng nhập mật khẩu bảo vệ cho dự án mới!");
             return;
         }
 
@@ -1002,7 +1008,7 @@
             matKhau: matKhau
         };
 
-        fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
+        fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
         .then(() => {
             const waitMs = isEditingProject ? 2000 : 4500;
             const msg = isEditingProject ? "Đã cập nhật thông tin dự án!" : "Đã tạo dự án và file Google Sheet riêng trong thư mục Drive!";
@@ -1022,27 +1028,19 @@
         });
     }
 
-    function xoaDuAn(maDA, tenDA, matKhauDuAn) {
+    function xoaDuAn(maDA, tenDA) {
         if (!confirm(`Bạn có chắc chắn muốn XÓA dự án "${tenDA}"?\n(File Google Sheet của dự án sẽ được chuyển vào thùng rác Drive)`)) {
             return;
         }
-        const requiredPass = matKhauDuAn || MASTER_ADMIN_PASS;
-        const nhapMK = prompt("Nhập mật khẩu để xác nhận XÓA dự án:");
-        if (nhapMK === null) return;
-        if (nhapMK.trim() !== requiredPass && nhapMK.trim() !== MASTER_ADMIN_PASS) {
-            alert("❌ Mật khẩu không đúng! Đã hủy thao tác xóa.");
-            return;
-        }
-
         showLoading("Đang xóa dự án...");
         fetch(WEB_APP_URL, {
             method: 'POST',
             mode: 'no-cors',
-            headers: {'Content-Type': 'application/json'},
+            headers: {'Content-Type': 'text/plain;charset=utf-8'},
             body: JSON.stringify({
                 action: "deleteProject",
                 maDA: maDA,
-                adminPass: currentAdminPass || nhapMK.trim()
+                adminPass: currentAdminPass
             })
         }).then(() => {
             setTimeout(taiMenuDuAn, 1800);
@@ -1057,6 +1055,7 @@
         url.searchParams.set('id', maDA);
         window.history.pushState({}, '', url);
         currentMaDA = maDA;
+        currentEditPass = "";
         khoiTaoDuAn(maDA);
     }
 
@@ -1072,9 +1071,9 @@
         window.history.pushState({}, '', url);
         currentMaDA = "";
         currentSheetId = "";
-        currentMatKhau = "219168";
         currentLoaiDA = "chung";
         currentMode = "";
+        currentEditPass = "";
         taiMenuDuAn();
     }
 
@@ -1103,7 +1102,6 @@
             const p = res.project;
             document.getElementById('projectTitle').innerText = p.tenDA;
             document.title = "App " + p.tenDA;
-            currentMatKhau = String(p.matKhau || "219168").trim();
             currentLoaiDA = p.loaiDA === "canhan" ? "canhan" : "chung";
             currentSheetId = p.sheetId || "";
 
@@ -1188,48 +1186,58 @@
         document.getElementById('authModal').style.display = 'flex';
         document.getElementById('passwordInput').focus();
     }
+
     function dongModal() { document.getElementById('authModal').style.display = 'none'; }
-    function kiemTraMatKhau() {
-        const inputVal = document.getElementById('passwordInput').value;
-        if (pendingMode === 'adminMode') {
-            if (inputVal === MASTER_ADMIN_PASS) {
+
+    // --- XÁC THỰC MẬT KHẨU TRỰC TIẾP TRÊN APPS SCRIPT ---
+    async function kiemTraMatKhau() {
+        const inputVal = document.getElementById('passwordInput').value.trim();
+        if (!inputVal) return;
+
+        showLoading("Đang xác thực mật khẩu...");
+        try {
+            const targetType = (pendingMode === 'adminMode' || pendingMode === 'createProject') ? 'admin' : 'project';
+            const maCheck = (pendingMode === 'editProject')
+                ? (cacheProjects[editingProjectIndex]?.maDA || "")
+                : currentMaDA;
+
+            const res = await fetch(WEB_APP_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                    action: 'checkPassword',
+                    targetType: targetType,
+                    maDA: maCheck,
+                    password: inputVal
+                })
+            });
+            const result = await res.json();
+            hideLoading();
+
+            if (!result.ok) {
+                document.getElementById('authError').style.display = 'block';
+                return;
+            }
+
+            dongModal();
+            if (pendingMode === 'adminMode') {
                 isAdminMode = true;
                 currentAdminPass = inputVal;
-                dongModal();
                 capNhatGiaoDienAdmin();
                 if (!currentMaDA) renderDanhSachDuAn();
-            } else {
-                document.getElementById('authError').style.display = 'block';
-            }
-            return;
-        }
-        if (pendingMode === 'createProject') {
-            if (inputVal === MASTER_ADMIN_PASS) {
+            } else if (pendingMode === 'createProject') {
                 currentAdminPass = inputVal;
-                dongModal();
                 moModalTaoDuAn();
-            } else {
-                document.getElementById('authError').style.display = 'block';
-            }
-            return;
-        }
-        if (pendingMode === 'editProject') {
-            const proj = cacheProjects[editingProjectIndex];
-            const requiredPass = (proj && proj.matKhau) ? String(proj.matKhau).trim() : MASTER_ADMIN_PASS;
-            if (inputVal === requiredPass || inputVal === MASTER_ADMIN_PASS) {
+            } else if (pendingMode === 'editProject') {
                 currentAdminPass = inputVal;
-                dongModal();
                 moModalSuaDuAn(editingProjectIndex);
             } else {
-                document.getElementById('authError').style.display = 'block';
+                currentEditPass = inputVal;
+                chonCheDo(pendingMode);
             }
-            return;
-        }
-        if (inputVal === currentMatKhau) {
-            dongModal();
-            chonCheDo(pendingMode);
-        } else {
-            document.getElementById('authError').style.display = 'block';
+        } catch (err) {
+            hideLoading();
+            alert("Không kết nối được máy chủ để kiểm tra mật khẩu!");
         }
     }
 
@@ -1400,13 +1408,14 @@
                 await fetch(WEB_APP_URL, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         sheetType: 'tiendo',
                         action: 'delete',
                         id: id,
                         maDA: currentMaDA,
-                        sheetId: currentSheetId
+                        sheetId: currentSheetId,
+                        editPass: currentEditPass
                     })
                 });
                 if (i < total - 1) {
@@ -1606,13 +1615,14 @@
                 await fetch(WEB_APP_URL, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         sheetType: 'vattu',
                         action: 'delete',
                         id: id,
                         maDA: currentMaDA,
-                        sheetId: currentSheetId
+                        sheetId: currentSheetId,
+                        editPass: currentEditPass
                     })
                 });
                 if (i < total - 1) {
@@ -1710,12 +1720,13 @@
                     ngayYeuCau,
                     ngayVe,
                     chungLoai,
-                    ghiChu: items[i].ghiChu
+                    ghiChu: items[i].ghiChu,
+                    editPass: currentEditPass
                 };
                 await fetch(WEB_APP_URL, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
                 if (i < total - 1) {
@@ -1731,8 +1742,9 @@
     }
 
     function sendPost(payload, loadingMsg = "Đang lưu dữ liệu...") {
+        payload.editPass = currentEditPass;
         showLoading(loadingMsg);
-        fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
+        fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
         .then(() => {
             resetFormTienDo();
             resetFormVatTu();
@@ -1784,7 +1796,19 @@
     function deleteRow(type, id) {
         if (confirm("Xóa bản ghi này?")) {
             showLoading(type === 'tiendo' ? "Đang xóa công việc..." : "Đang xóa vật tư...");
-            fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ sheetType: type, action: 'delete', id: id, maDA: currentMaDA, sheetId: currentSheetId }) })
+            fetch(WEB_APP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {'Content-Type': 'text/plain;charset=utf-8'},
+                body: JSON.stringify({
+                    sheetType: type,
+                    action: 'delete',
+                    id: id,
+                    maDA: currentMaDA,
+                    sheetId: currentSheetId,
+                    editPass: currentEditPass
+                })
+            })
             .then(() => setTimeout(loadProjectData, 1200))
             .catch(() => {
                 hideLoading();
